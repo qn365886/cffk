@@ -16,6 +16,7 @@ import { requestEmailChange } from "./auth/email-change";
 import { AUTH_SESSION_CONFIG, clearStaleDontRememberOnSignIn } from "./auth/session-policy";
 import { allowUnverifiedVerificationEmail, recordPendingUnverifiedEmailChange } from "./auth/verification-rate-limit";
 import { getSiteSettings } from "./site/public-settings";
+import { resolveAuthCookieDomain, resolveAuthTrustedOrigins } from "./auth-origin";
 
 const APP_NAME = "CFFK 发卡";
 const VERIFIED_ONLY_AUTH_PATHS = new Set([
@@ -92,9 +93,26 @@ export function getAuthConfig(runtime?: RuntimeAdapter, publicOrigin?: string, o
     }
   };
 
+  const authCookieDomain = resolveAuthCookieDomain(publicOrigin);
+
   return {
     secret: env.BETTER_AUTH_SECRET,
-    ...(publicOrigin ? { baseURL: publicOrigin } : {}),
+    ...(publicOrigin
+      ? {
+          baseURL: publicOrigin,
+          // Accept sign-in from both the apex and www spellings of the
+          // configured site domain, and share the session cookie between
+          // them. Auth email links still use baseURL only.
+          trustedOrigins: resolveAuthTrustedOrigins(publicOrigin),
+          ...(authCookieDomain
+            ? {
+                advanced: {
+                  crossSubDomainCookies: { enabled: true, domain: authCookieDomain },
+                },
+              }
+            : {}),
+        }
+      : {}),
     database: drizzleAdapter(getDrizzleDb(runtime), {
       provider: "sqlite",
       schema: {
