@@ -49,3 +49,36 @@ export function withAuthNoStore(response: Response): Response {
   headers.append("Vary", "Cookie");
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
+
+// The administrator-configured site URL stays authoritative for auth email
+// links (see resolveAuthOrigin), but sign-in is also accepted from the apex /
+// www counterpart of that domain so visitors are not locked out by which
+// spelling they typed. Only that exact pair is trusted, never a wildcard.
+export function resolveAuthTrustedOrigins(publicOrigin?: string): string[] {
+  if (!publicOrigin) return [];
+  try {
+    const url = new URL(publicOrigin);
+    if (url.hostname === "localhost" || /^\d+\.\d+\.\d+\.\d+$/.test(url.hostname)) {
+      return [url.origin];
+    }
+    const apex = url.hostname.replace(/^www\./, "");
+    const port = url.port ? `:${url.port}` : "";
+    return [`${url.protocol}//${apex}${port}`, `${url.protocol}//www.${apex}${port}`];
+  } catch {
+    return [];
+  }
+}
+
+// Session cookies are scoped to the apex domain so a sign-in on either the
+// apex or www spelling is shared by both. Returns null for local development
+// hosts, where cross-subdomain cookies do not apply.
+export function resolveAuthCookieDomain(publicOrigin?: string): string | null {
+  if (!publicOrigin) return null;
+  try {
+    const { hostname } = new URL(publicOrigin);
+    if (hostname === "localhost" || /^\d+\.\d+\.\d+\.\d+$/.test(hostname)) return null;
+    return hostname.replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+}
