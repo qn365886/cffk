@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import type { RuntimeAdapter } from "@universal-middleware/core";
 import { eq } from "drizzle-orm";
-import { resolveAuthOrigin } from "../../server/auth-origin.ts";
+import { resolveAuthCookieDomain, resolveAuthOrigin, resolveAuthTrustedOrigins } from "../../server/auth-origin.ts";
 import { invalidateSiteSettings } from "../../server/site/public-settings";
 import { createDrizzleDb } from "../../database/drizzle";
 import { siteSetting } from "../../database/drizzle/schema";
@@ -65,5 +65,30 @@ describe("resolveAuthOrigin", () => {
 
     await storeSiteUrl(testDb.database, "https://shop.example.com");
     expect(await resolveAuthOrigin(runtimeWith(testDb.database, "node"))).toBeNull();
+  });
+});
+
+describe("apex/www sign-in", () => {
+  test("trusts both spellings of the configured site domain", () => {
+    expect(resolveAuthTrustedOrigins("https://www.example.com")).toEqual([
+      "https://example.com",
+      "https://www.example.com",
+    ]);
+    expect(resolveAuthTrustedOrigins("https://example.com")).toEqual([
+      "https://example.com",
+      "https://www.example.com",
+    ]);
+  });
+
+  test("scopes the session cookie to the apex domain", () => {
+    expect(resolveAuthCookieDomain("https://www.example.com")).toBe("example.com");
+    expect(resolveAuthCookieDomain("https://example.com")).toBe("example.com");
+  });
+
+  test("does not apply cross-subdomain cookies locally or without a site URL", () => {
+    expect(resolveAuthTrustedOrigins("http://localhost:3000")).toEqual(["http://localhost:3000"]);
+    expect(resolveAuthCookieDomain("http://localhost:3000")).toBeNull();
+    expect(resolveAuthTrustedOrigins(undefined)).toEqual([]);
+    expect(resolveAuthCookieDomain(undefined)).toBeNull();
   });
 });
