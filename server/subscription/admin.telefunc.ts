@@ -1,5 +1,5 @@
 import { telefuncAction } from "@/server/telefunc-action";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { order, subscriptionEntitlement } from "@/database/drizzle/schema";
 import { appError } from "@/lib/app-error";
 import { notifyOrderEmailEvents } from "@/server/email/order-events";
@@ -182,7 +182,6 @@ export const onDeliverSubscription = telefuncAction(internalOnDeliverSubscriptio
 
 async function internalOnListAdminSubscriptions() {
   const { db } = requireAdmin();
-  const { desc } = await import("drizzle-orm");
   const records = await db.select({
     id: subscriptionEntitlement.id,
     orderId: subscriptionEntitlement.orderId,
