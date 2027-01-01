@@ -424,6 +424,8 @@ export type QueriedOrder = {
   baseAmount: string;
   exchangeRate: number;
   createdAt: Date;
+  paidAt: Date | null;
+  deliveryType: string;
   deliveries: string[];
 };
 
@@ -442,7 +444,7 @@ export async function getOrderForQuery(database: D1Database, orderNo: string, ow
       : null;
   if (!access) return null;
   const db = createDrizzleDb(database);
-  const [record] = await db.select({ id: order.id, orderNo: order.orderNo, status: order.status, paymentStatus: order.paymentStatus, deliveryStatus: order.deliveryStatus, paymentProvider: order.paymentProvider, paymentChannel: order.paymentChannel, productName: order.productNameSnapshot, productSkuName: order.productSkuNameSnapshot, quantity: order.quantity, amount: order.amount, currency: order.currency, baseAmount: order.baseAmount, exchangeRate: order.exchangeRate, createdAt: order.createdAt }).from(order).where(and(eq(order.orderNo, normalizedOrderNo), access)).limit(1);
+  const [record] = await db.select({ id: order.id, orderNo: order.orderNo, status: order.status, paymentStatus: order.paymentStatus, deliveryStatus: order.deliveryStatus, paymentProvider: order.paymentProvider, paymentChannel: order.paymentChannel, productName: order.productNameSnapshot, productSkuName: order.productSkuNameSnapshot, quantity: order.quantity, amount: order.amount, currency: order.currency, baseAmount: order.baseAmount, exchangeRate: order.exchangeRate, createdAt: order.createdAt, paidAt: order.paidAt, deliveryType: order.deliveryTypeSnapshot }).from(order).where(and(eq(order.orderNo, normalizedOrderNo), access)).limit(1);
   if (!record) return null;
   const currency = isCurrencyCode(record.currency) ? record.currency : BASE_CURRENCY;
   const deliveries = await db.select({ contentSnapshot: orderDelivery.contentSnapshot }).from(orderDelivery).where(and(eq(orderDelivery.orderId, record.id), eq(orderDelivery.status, "SUCCESS"))).orderBy(asc(orderDelivery.id));
@@ -461,6 +463,8 @@ export async function getOrderForQuery(database: D1Database, orderNo: string, ow
     baseAmount: formatMinor(record.baseAmount, BASE_CURRENCY),
     exchangeRate: record.exchangeRate,
     createdAt: record.createdAt,
+    paidAt: record.paidAt,
+    deliveryType: record.deliveryType,
     deliveries: deliveries.flatMap((item) => {
       if (!item.contentSnapshot) return [];
       try {
