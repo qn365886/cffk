@@ -73,6 +73,8 @@ export type SiteSettingsInput = {
   headCode?: string | null;
   footerCode?: string | null;
   registrationEnabled?: boolean;
+  showSoldCount?: boolean;
+  showStockCount?: boolean;
   timezone: string;
   translations?: ContentTranslations;
 };
@@ -104,6 +106,8 @@ export function validateSiteSettingsInput(input: SiteSettingsInput) {
     headCode: optionalCustomCode(input.headCode, "head"),
     footerCode: optionalCustomCode(input.footerCode, "footer"),
     registrationEnabled: input.registrationEnabled === true,
+    showSoldCount: input.showSoldCount === true,
+    showStockCount: input.showStockCount === true,
     timezone,
   };
 }
