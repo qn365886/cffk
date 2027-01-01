@@ -1,5 +1,5 @@
 <template>
-  <section class="mx-auto w-full max-w-6xl px-5 pb-4 pt-10 sm:pt-12">
+  <section id="plans" class="mx-auto w-full max-w-6xl px-5 pb-4 pt-10 sm:pt-12">
     <div class="mb-6">
       <h2 class="text-xl font-semibold tracking-normal">订阅套餐</h2>
       <p class="mt-1 text-sm text-muted-foreground">下单后人工开通，预计 2 小时内交付本站订阅链接；续费回本站，链接不变。</p>
@@ -17,7 +17,7 @@
           <span class="text-sm text-muted-foreground">{{ plan.periods[selected[planIndex]].suffix }}</span>
         </div>
         <div class="mt-5 flex flex-wrap justify-center gap-1.5">
-          <button v-for="(period, periodIndex) in plan.periods" :key="period.label" type="button" class="cursor-pointer rounded-md border px-3 py-1.5 text-sm font-medium transition-colors" :class="selected[planIndex] === periodIndex ? 'border-primary bg-primary text-primary-foreground' : 'bg-background hover:bg-muted'" @click="selected[planIndex] = periodIndex">{{ period.label }}</button>
+          <a v-for="(period, periodIndex) in plan.periods" :key="period.label" :href="`/?p_${plan.slug}=${encodeURIComponent(period.label)}#plans`" class="cursor-pointer rounded-md border px-3 py-1.5 text-sm font-medium transition-colors" :class="selected[planIndex] === periodIndex ? 'border-primary bg-primary text-primary-foreground' : 'bg-background hover:bg-muted'" @click.prevent="selected[planIndex] = periodIndex">{{ period.label }}</a>
         </div>
         <ul class="mt-5 flex-1 space-y-2 text-sm leading-6 text-muted-foreground">
           <li>{{ plan.trafficLine }}</li>
@@ -36,9 +36,16 @@
 
 <script setup lang="ts">
 import { reactive } from "vue";
+import { usePageContext } from "vike-vue/usePageContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { subscriptionPlans } from "@/lib/subscription-plans";
 
-const selected = reactive(subscriptionPlans.map(() => 0));
+const pageContext = usePageContext() as ReturnType<typeof usePageContext> & { urlParsed?: { search?: Record<string, string> } };
+const search = pageContext.urlParsed?.search ?? {};
+const selected = reactive(subscriptionPlans.map((plan) => {
+  const wanted = search[`p_${plan.slug}`];
+  const index = wanted ? plan.periods.findIndex((period) => period.label === wanted) : -1;
+  return index >= 0 ? index : 0;
+}));
 </script>
