@@ -95,6 +95,12 @@ export const adminPages = {
     pageTitle: "订单管理",
     description: "查看订单、关闭未支付订单，并处理人工、物流及自动发货恢复。",
   },
+  subscriptions: {
+    title: "订阅管理",
+    path: "/subscriptions",
+    pageTitle: "订阅管理",
+    description: "查看订阅权益、剩余流量与到期，处理续费换链。",
+  },
   users: {
     title: "用户管理",
     path: "/users",
@@ -195,6 +201,7 @@ export const adminNavigation = {
     items: [adminPages.categories, adminPages.products, adminPages.cards, adminPages.discounts],
   },
   orders: adminPages.orders,
+  subscriptions: adminPages.subscriptions,
   suppliers: {
     title: "供应商管理",
     items: [adminPages.supplierAccounts, adminPages.supplierProducts, adminPages.supplierOrders],
@@ -250,7 +257,7 @@ export function getAdminBreadcrumb(pathname: string, basePath: string) {
     }
   }
 
-  const standaloneItems = [adminNavigation.dashboard, adminNavigation.orders, adminNavigation.users, adminPages.account];
+  const standaloneItems = [adminNavigation.dashboard, adminNavigation.orders, adminPages.subscriptions, adminNavigation.users, adminPages.account];
   const standalone = standaloneItems.find((item) => isAdminNavigationItemActive(pathname, basePath, item));
   if (standalone) return { titles: [standalone.title] };
 
