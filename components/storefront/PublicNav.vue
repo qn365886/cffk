@@ -1,6 +1,7 @@
 <template>
   <nav class="flex shrink-0 items-center gap-1" :aria-label="messages.nav.main">
     <template v-if="user">
+      <Button size="sm" variant="ghost" as-child><a href="/download">客户端下载</a></Button>
       <Button size="sm" variant="ghost" as-child><a href="/account/order"><ClipboardListIcon data-icon="inline-start" />{{ messages.nav.myOrders }}</a></Button>
     </template>
     <template v-else>
