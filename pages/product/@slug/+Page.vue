@@ -20,8 +20,8 @@
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
-        <section class="grid w-full gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <article>
+        <section class="grid w-full gap-8" :class="directCheckout ? 'mx-auto max-w-xl' : 'lg:grid-cols-[minmax(0,1fr)_22rem]'">
+          <article v-if="!directCheckout">
             <div class="overflow-hidden rounded-xl border bg-muted"><img :src="data.coverImage || defaultProductImage" :alt="productName" class="max-h-96 w-full object-cover" /></div>
             <div class="mt-5">
               <div class="flex flex-wrap items-center gap-2">
@@ -45,6 +45,7 @@
             </section>
           </article>
           <aside class="h-fit lg:sticky lg:top-0">
+            <div v-if="directCheckout" class="mb-4"><h1 class="text-2xl font-semibold tracking-normal">{{ productName }}</h1><p v-if="productSubtitle" class="mt-1 text-sm text-muted-foreground">{{ productSubtitle }}</p></div>
             <Card>
               <CardHeader>
                 <CardDescription class="flex items-center gap-2">
@@ -285,7 +286,11 @@ const deliveryHint = computed(() => {
   return null;
 });
 const descriptionRef = ref<HTMLElement | null>(null); const previewImage = ref<{ src: string; alt: string } | null>(null);
-const selectedMethod = ref(methods.value[0]?.key ?? ""); const selectedSkuId = ref(String(data.skus[0]?.id ?? "")); const selectedSku = computed(() => data.skus.find((sku) => String(sku.id) === selectedSkuId.value) ?? data.skus[0]!); const quantity = ref(selectedSku.value.minBuy);
+const selectedMethod = ref(methods.value[0]?.key ?? "");
+const directParams = (pageContext as { urlParsed?: { search?: Record<string, string> } }).urlParsed?.search ?? {};
+const directCheckout = directParams.direct === "1";
+const preselectedSku = directParams.sku ? data.skus.find((sku) => skuName(sku).includes(directParams.sku)) : undefined;
+const selectedSkuId = ref(String(preselectedSku?.id ?? data.skus[0]?.id ?? "")); const selectedSku = computed(() => data.skus.find((sku) => String(sku.id) === selectedSkuId.value) ?? data.skus[0]!); const quantity = ref(selectedSku.value.minBuy);
 watch(selectedSku, (sku) => { if (sku) { quantity.value = sku.minBuy; discountPreview.value = null; } });
 const contactValue = ref(user?.email?.trim() ?? ""); const discountCode = ref(""); const buyerNote = ref(""); const customFieldValues = reactive<Record<string, string>>({}); const discountApplying = ref(false); type DiscountPreview = Awaited<ReturnType<typeof onPreviewDiscount>>; const discountPreview = ref<DiscountPreview | null>(null); const loading = ref(false);
 const addresses = ref<SavedAddress[]>([]); const addressesLoading = ref(false); const selectedAddress = ref("new"); const previousAddressSelection = ref("new"); const clearAddressesDialogOpen = ref(false); const savingAddress = ref(false);
