@@ -176,11 +176,21 @@ export function createWaffoAdapter(config: WaffoConfig): PaymentAdapter {
       // coupons and tax settings must not drift from the callback check).
       body.priceSnapshot = { amount: minorToDisplay(input.amount), taxIncluded: true, taxCategory: "digital_goods" };
       const response = await signedPost(config, CREATE_SESSION_PATH, JSON.stringify(body));
-      const data = await readJsonObject(response);
+      const payload = await readJsonObject(response);
+      // Actions API may wrap the result ({ data: {...} }) and can return
+      // HTTP 200 with an errors array; unwrap both shapes.
+      const nested = payload?.data ?? payload?.result;
+      const data = (nested && typeof nested === "object" && !Array.isArray(nested) ? nested : payload) as Record<string, unknown> | null;
       const checkoutUrl = data?.checkoutUrl;
       const sessionId = data?.sessionId;
       if (!response.ok || typeof checkoutUrl !== "string" || !checkoutUrl || typeof sessionId !== "string" || !sessionId) {
-        throw new Error(`WAFFO_CREATE_FAILED_HTTP_${response.status}`);
+        const errors = Array.isArray(payload?.errors) ? payload.errors : [];
+        const first = errors[0] as Record<string, unknown> | undefined;
+        const detail = typeof first?.message === "string" ? first.message
+          : typeof payload?.message === "string" ? payload.message
+          : typeof data?.message === "string" ? data.message : "";
+        const suffix = detail ? `_${detail.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 120)}` : "";
+        throw new Error(`WAFFO_CREATE_FAILED_HTTP_${response.status}${suffix}`);
       }
       return { mode: "redirect", url: checkoutUrl, paymentOrderNo: sessionId };
     },
