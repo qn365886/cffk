@@ -31,7 +31,9 @@ export function paymentRepository(database: D1Database) {
       // Alipay callbacks carry the platform trade number while creation records
       // the merchant order number. Epay callbacks are matched by their signed
       // merchant order number, so the attempt lookup stays order-scoped.
-      if (paymentOrderNo && provider !== "ALIPAY" && provider !== "EPAY") conditions.push(eq(paymentAttempt.paymentOrderNo, paymentOrderNo));
+      // Waffo creation records the checkout session id while callbacks carry
+      // the payment id, so it is order-scoped too.
+      if (paymentOrderNo && provider !== "ALIPAY" && provider !== "EPAY" && provider !== "WAFFO") conditions.push(eq(paymentAttempt.paymentOrderNo, paymentOrderNo));
       const [record] = await db.select().from(paymentAttempt).where(and(...conditions)).orderBy(desc(paymentAttempt.id)).limit(1);
       return record ?? null;
     },

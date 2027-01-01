@@ -9,10 +9,11 @@ import {
   parseHashpayConfig,
   parsePerpayConfig,
   parseStripeConfig,
+  parseWaffoConfig,
   type PaymentProviderConfig,
 } from "@/lib/config-schemas";
 
-export type PaymentProviderKind = "ALIPAY" | "EPAY" | "BEPUSDT" | "STRIPE" | "HASHPAY" | "PERPAY";
+export type PaymentProviderKind = "ALIPAY" | "EPAY" | "BEPUSDT" | "STRIPE" | "HASHPAY" | "PERPAY" | "WAFFO";
 export type PaymentChannel = "web" | "wap" | "face_to_face" | "alipay" | "wxpay" | "qqpay";
 
 
@@ -128,6 +129,26 @@ export const paymentProviderDefinitions: Record<PaymentProviderKind, ProviderDef
     parseConfig: parsePerpayConfig, getChannels: () => [], createAdapter: (config) => createProviderAdapter("PERPAY", config), callbackResponse: "json",
     supportedCurrencies: ["CNY"],
   },
+  WAFFO: {
+    provider: "WAFFO",
+    title: "Waffo Pancake",
+    schemaVersion: 1,
+    fields: [
+      { key: "merchantId", label: "Merchant ID", type: "text", required: true, description: "Waffo Pancake 后台 API & Development 页面的商户 ID，MER_ 开头。" },
+      { key: "privateKey", label: "API 私钥", type: "textarea", required: true, secret: true, description: "在 Waffo 后台创建 Production API Key 时下载的 RSA 私钥 PEM（只显示一次）。支持 PKCS#8 与 PKCS#1，勿填公钥。" },
+      { key: "webhookPublicKey", label: "Webhook 公钥", type: "textarea", required: true, description: "Waffo 后台 Settings → Webhooks 里的生产环境公钥 PEM，用于校验回调签名。" },
+      { key: "productMap", label: "SKU 商品映射", type: "textarea", required: true, description: 'JSON 对象：本站 productSkuId（数字）映射到 Waffo 商品 ID，例如 {"5":"PROD_xxx","6":"PROD_yyy"}。每个在售 SKU 都要映射，Waffo 商品须为美元定价。' },
+      { ...common.notifyUrl, description: "请在 Waffo 后台 Settings → Webhooks 把此地址登记为生产环境 Webhook（Raw 格式）；Waffo 不支持按订单传回调地址。" },
+      common.returnUrl,
+    ],
+    defaults: { schemaVersion: 1, merchantId: "", privateKey: "", webhookPublicKey: "", productMap: "{}", notifyUrl: "", returnUrl: "" },
+    parseConfig: parseWaffoConfig,
+    getChannels: () => [],
+    createAdapter: (config) => createProviderAdapter("WAFFO", config),
+    // Card / Apple Pay / Google Pay cannot charge CNY-priced orders on Waffo.
+    supportedCurrencies: ["USD"],
+    callbackResponse: "text",
+  },
 };
 
 const paymentNotifyPaths: Partial<Record<PaymentProviderKind, string>> = {
@@ -137,6 +158,7 @@ const paymentNotifyPaths: Partial<Record<PaymentProviderKind, string>> = {
   STRIPE: "/api/payments/stripe/notify",
   HASHPAY: "/api/payments/hashpay/notify",
   PERPAY: "/api/payments/perpay/notify",
+  WAFFO: "/api/payments/waffo/notify",
 };
 
 export function getProviderDefinition(provider: string) {

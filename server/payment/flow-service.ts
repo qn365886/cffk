@@ -117,7 +117,7 @@ export class PaymentFlowService {
       const site = await getSiteSettings(this.database);
       const urls = resolvePaymentUrls(provider.provider, site.siteUrl, config, provider.instanceKey);
       const adapter = definition.createAdapter(config);
-      const result = await adapter.create({ orderNo: created.orderNo, amount: created.amount, subject: paymentSubject(locale, created.orderNo), channel, notifyUrl: urls.notifyUrl, returnUrl: paymentReturnUrl(urls.returnUrl, created.orderNo), clientIp: clientIp ?? undefined });
+      const result = await adapter.create({ orderNo: created.orderNo, amount: created.amount, subject: paymentSubject(locale, created.orderNo), channel, notifyUrl: urls.notifyUrl, returnUrl: paymentReturnUrl(urls.returnUrl, created.orderNo), clientIp: clientIp ?? undefined, productId: input.productId, productSkuId: input.productSkuId, quantity: input.quantity, buyerEmail: input.contactType === "EMAIL" ? input.contactValue : undefined });
       await repository.completeAttempt(attemptId, result.paymentOrderNo);
       await logs.writeBestEffort({ orderId: created.id, provider: provider.provider, orderNo: created.orderNo, paymentOrderNo: result.paymentOrderNo, eventType: "CREATE", verifyStatus: "PENDING", payload: { ...result, currency: created.currency, exchangeRate: created.exchangeRate } });
       return { ...created, payment: result };
@@ -136,7 +136,7 @@ export class PaymentFlowService {
     if (!orderNo.trim() || !access) appError("ORDER_NOT_FOUND");
     const db = createDrizzleDb(this.database);
     const [record] = await db
-      .select({ id: order.id, orderNo: order.orderNo, amount: order.amount, currency: order.currency, exchangeRate: order.exchangeRate, quantity: order.quantity, productId: order.productId, productSkuId: order.productSkuId, deliveryType: order.deliveryTypeSnapshot, physicalStockReserved: order.physicalStockReserved, paymentProvider: order.paymentProvider, paymentProviderId: order.paymentProviderId, paymentChannel: order.paymentChannel, locale: order.locale })
+      .select({ id: order.id, orderNo: order.orderNo, amount: order.amount, currency: order.currency, exchangeRate: order.exchangeRate, quantity: order.quantity, productId: order.productId, productSkuId: order.productSkuId, deliveryType: order.deliveryTypeSnapshot, physicalStockReserved: order.physicalStockReserved, paymentProvider: order.paymentProvider, paymentProviderId: order.paymentProviderId, paymentChannel: order.paymentChannel, locale: order.locale, contactType: order.contactType, contactValue: order.contactValue })
       .from(order)
       .where(and(eq(order.orderNo, orderNo.trim()), access, eq(order.status, "PENDING"), eq(order.paymentStatus, "UNPAID")))
       .limit(1);
@@ -166,7 +166,7 @@ export class PaymentFlowService {
       const config = JSON.parse(provider.configJson) as Record<string, unknown>;
       const site = await getSiteSettings(this.database);
       const urls = resolvePaymentUrls(provider.provider, site.siteUrl, config, provider.instanceKey);
-      const payment = await definition.createAdapter(config).create({ orderNo: record.orderNo, amount: record.amount, subject: paymentSubject(locale ?? (isStorefrontLocale(record.locale) ? record.locale : undefined), record.orderNo), channel: record.paymentChannel as PaymentChannel | undefined, notifyUrl: urls.notifyUrl, returnUrl: paymentReturnUrl(urls.returnUrl, record.orderNo), clientIp: clientIp ?? undefined });
+      const payment = await definition.createAdapter(config).create({ orderNo: record.orderNo, amount: record.amount, subject: paymentSubject(locale ?? (isStorefrontLocale(record.locale) ? record.locale : undefined), record.orderNo), channel: record.paymentChannel as PaymentChannel | undefined, notifyUrl: urls.notifyUrl, returnUrl: paymentReturnUrl(urls.returnUrl, record.orderNo), clientIp: clientIp ?? undefined, productId: record.productId ?? undefined, productSkuId: record.productSkuId ?? undefined, quantity: record.quantity, buyerEmail: email ?? (record.contactType === "EMAIL" ? record.contactValue ?? undefined : undefined) });
       await repository.completeAttempt(attemptId, payment.paymentOrderNo);
       await new PaymentLogService(this.database).writeBestEffort({ orderId: record.id, provider: provider.provider, orderNo: record.orderNo, paymentOrderNo: payment.paymentOrderNo, eventType: "RESUME", verifyStatus: "PENDING", payload: { ...payment, currency: record.currency, exchangeRate: record.exchangeRate } });
       return { orderNo: record.orderNo, amount: record.amount, currency: record.currency, paymentStatus: "UNPAID", payment };
