@@ -134,6 +134,7 @@ export const paymentProviderDefinitions: Record<PaymentProviderKind, ProviderDef
     title: "Waffo Pancake",
     schemaVersion: 1,
     fields: [
+      { key: "environment", label: "环境", type: "select", required: true, options: [{ label: "生产 prod", value: "prod" }, { label: "测试 test", value: "test" }], description: "与 API Key 环境一致：Production Key 选 prod，Test Key 选 test。" },
       { key: "merchantId", label: "Merchant ID", type: "text", required: true, description: "Waffo Pancake 后台 API & Development 页面的商户 ID，MER_ 开头。" },
       { key: "privateKey", label: "API 私钥", type: "textarea", required: true, secret: true, description: "在 Waffo 后台创建 Production API Key 时下载的 RSA 私钥 PEM（只显示一次）。支持 PKCS#8 与 PKCS#1，勿填公钥。" },
       { key: "webhookPublicKey", label: "Webhook 公钥", type: "textarea", required: true, description: "Waffo 后台 Settings → Webhooks 里的生产环境公钥 PEM，用于校验回调签名。" },
@@ -141,7 +142,7 @@ export const paymentProviderDefinitions: Record<PaymentProviderKind, ProviderDef
       { ...common.notifyUrl, description: "请在 Waffo 后台 Settings → Webhooks 把此地址登记为生产环境 Webhook（Raw 格式）；Waffo 不支持按订单传回调地址。" },
       common.returnUrl,
     ],
-    defaults: { schemaVersion: 1, merchantId: "", privateKey: "", webhookPublicKey: "", productMap: "{}", notifyUrl: "", returnUrl: "" },
+    defaults: { schemaVersion: 1, environment: "prod", merchantId: "", privateKey: "", webhookPublicKey: "", productMap: "{}", notifyUrl: "", returnUrl: "" },
     parseConfig: parseWaffoConfig,
     getChannels: () => [],
     createAdapter: (config) => createProviderAdapter("WAFFO", config),

@@ -67,6 +67,8 @@ export type WaffoConfig = {
   webhookPublicKey: string;
   /** Local productSkuId (as string) -> Waffo product ID (PROD_xxx). */
   productMap: Record<string, string>;
+  /** Waffo environment: "prod" (default) or "test". Sent as X-Environment. */
+  environment: "prod" | "test";
   notifyUrl: string;
   returnUrl: string;
 };
@@ -333,6 +335,7 @@ export function parseWaffoConfig(json: string): WaffoConfig {
     privateKey: requireString(value.privateKey, "privateKey"),
     webhookPublicKey: requireString(value.webhookPublicKey, "webhookPublicKey"),
     productMap: parseWaffoProductMap(value.productMap),
+    environment: value.environment === "test" ? "test" : "prod",
     notifyUrl: requirePaymentUrl(value.notifyUrl, "notifyUrl", true),
     returnUrl: requirePaymentUrl(value.returnUrl, "returnUrl", true),
   };

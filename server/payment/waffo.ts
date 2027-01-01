@@ -111,6 +111,8 @@ async function signedPost(config: WaffoConfig, path: string, body: string) {
       "X-Merchant-Id": config.merchantId,
       "X-Timestamp": timestamp,
       "X-Signature": signature,
+      "X-Environment": config.environment ?? "prod",
+      "X-Context-Environment": config.environment ?? "prod",
     },
     body,
     signal: AbortSignal.timeout(10_000),
