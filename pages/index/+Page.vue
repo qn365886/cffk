@@ -166,6 +166,7 @@ type Site = {
   logo: string | null;
   notice: LocalizedNullableText;
   noticePopupMode: "off" | "once" | "always";
+  showStockCount?: boolean;
 
   footerText: LocalizedNullableText;
 };
@@ -242,6 +243,7 @@ const visibleProducts = computed(() => {
 
 function stockLabel(product: Product) {
   if (product.availableStock === null) return messages.value.storefront.stockAvailable;
+  if (site.showStockCount !== true) return product.availableStock > 0 ? messages.value.storefront.stockAvailable : messages.value.storefront.outOfStock;
   return product.availableStock > 0
     ? t(messages.value.storefront.stockCount, { count: product.availableStock })
     : messages.value.storefront.outOfStock;

@@ -207,6 +207,30 @@
             <FieldSeparator />
 
             <FieldSet class="gap-4">
+              <FieldLegend>商品展示</FieldLegend>
+              <VeeField v-slot="{ componentField }" name="showSoldCount">
+                <Field orientation="horizontal">
+                  <div class="flex-1">
+                    <FieldLabel for="show-sold-count">显示已售数量</FieldLabel>
+                    <FieldDescription>开启后，首页商品卡片和商品页显示真实订单累计已售数（仍受单个商品的显示设置控制）；关闭则不显示。</FieldDescription>
+                  </div>
+                  <Switch id="show-sold-count" :model-value="componentField.modelValue" @update:model-value="componentField['onUpdate:modelValue']" />
+                </Field>
+              </VeeField>
+              <VeeField v-slot="{ componentField }" name="showStockCount">
+                <Field orientation="horizontal">
+                  <div class="flex-1">
+                    <FieldLabel for="show-stock-count">显示库存数量</FieldLabel>
+                    <FieldDescription>开启后显示具体库存数字；关闭时只显示有货/缺货状态，不显示数字。</FieldDescription>
+                  </div>
+                  <Switch id="show-stock-count" :model-value="componentField.modelValue" @update:model-value="componentField['onUpdate:modelValue']" />
+                </Field>
+              </VeeField>
+            </FieldSet>
+
+            <FieldSeparator />
+
+            <FieldSet class="gap-4">
               <FieldLegend>注册设置</FieldLegend>
               <VeeField v-slot="{ componentField }" name="registrationEnabled">
                 <Field orientation="horizontal">
@@ -374,6 +398,8 @@ const formSchema = toTypedSchema(z.object({
     if (!result.ok) ctx.addIssue({ code: "custom", message: errorMessageForCode(result.code, "zh-CN") ?? "自定义代码格式无效。" });
   }),
   registrationEnabled: z.boolean(),
+  showSoldCount: z.boolean(),
+  showStockCount: z.boolean(),
 }));
 
 type FormValues = {
@@ -391,6 +417,8 @@ type FormValues = {
   headCode: string;
   footerCode: string;
   registrationEnabled: boolean;
+  showSoldCount: boolean;
+  showStockCount: boolean;
   timezone: string;
 };
 
@@ -432,6 +460,8 @@ const initialValues: FormValues = {
   headCode: "",
   footerCode: "",
   registrationEnabled: false,
+  showSoldCount: false,
+  showStockCount: false,
   timezone: "Asia/Shanghai",
 };
 
@@ -563,6 +593,8 @@ function toFormValues(settings: Awaited<ReturnType<typeof onGetSiteSettings>>): 
     headCode: settings.headCode ?? "",
     footerCode: settings.footerCode ?? "",
     registrationEnabled: settings.registrationEnabled === true,
+    showSoldCount: settings.showSoldCount === true,
+    showStockCount: settings.showStockCount === true,
     timezone,
   };
 }

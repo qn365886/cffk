@@ -22,6 +22,8 @@ export type PublicSiteSettings = {
   footerText: LocalizedText;
   orderNotice: LocalizedNullableText;
   currency: CurrencyCode;
+  showSoldCount: boolean;
+  showStockCount: boolean;
 };
 
 export type SiteCustomCode = {
@@ -60,6 +62,8 @@ const defaultSettings: SiteSettingRecord = {
   footerCode: null,
   translationsJson: null,
   registrationEnabled: false,
+  showSoldCount: false,
+  showStockCount: false,
   checkoutTurnstileEnabled: false,
   timezone: "Asia/Shanghai",
   currency: BASE_CURRENCY,
@@ -116,6 +120,8 @@ export function toPublicSiteSettings(record: SiteSettingRecord): PublicSiteSetti
     footerText: buildLocalizedText(record.footerText?.trim() || DEFAULT_FOOTER_TEXT, translations, "footerText"),
     orderNotice: buildLocalizedOptionalText(record.orderNotice, translations, "orderNotice"),
     currency: isCurrencyCode(record.currency) ? record.currency : BASE_CURRENCY,
+    showSoldCount: record.showSoldCount === true,
+    showStockCount: record.showStockCount === true,
   };
 }
 

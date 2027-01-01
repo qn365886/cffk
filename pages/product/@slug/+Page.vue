@@ -68,7 +68,7 @@
                   </div>
                   <p v-if="!methods.length" class="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{{ messages.productCheckout.noAvailablePaymentChannel }}</p>
                   <label class="grid min-w-0 gap-2 text-sm font-medium"><span class="flex items-center gap-1"><span class="text-destructive">*</span> {{ messages.productCheckout.contactEmail }}</span><Input v-model="contactValue" type="email" autocomplete="email" required /></label>
-                  <label class="grid min-w-0 gap-2 text-sm font-medium"><span class="flex items-center gap-1"><span class="text-destructive">*</span> {{ messages.productCheckout.quantity }}</span><Input v-model.number="quantity" type="number" :min="selectedSku.minBuy" :max="purchaseLimit" required /><span v-if="isStockLimited" class="text-xs font-normal text-muted-foreground">{{ t(messages.productCheckout.availableStock, { count: availableStock }) }}</span></label>
+                  <label class="grid min-w-0 gap-2 text-sm font-medium"><span class="flex items-center gap-1"><span class="text-destructive">*</span> {{ messages.productCheckout.quantity }}</span><Input v-model.number="quantity" type="number" :min="selectedSku.minBuy" :max="purchaseLimit" required /><span v-if="isStockLimited && pageContext.site?.showStockCount === true" class="text-xs font-normal text-muted-foreground">{{ t(messages.productCheckout.availableStock, { count: availableStock }) }}</span></label>
                   <div v-if="selectedSku.wholesaleTiers.length" class="grid gap-2 rounded-md border bg-muted/30 p-3 text-xs">
                     <p class="font-medium text-foreground">{{ messages.productCheckout.wholesalePricing }}</p>
                     <div class="flex flex-wrap gap-1.5">
@@ -249,7 +249,7 @@ function customFieldPlaceholder(field: Data["customFields"][number]) { return pi
 function customFieldOptionLabel(option: Data["customFields"][number]["options"][number]) { return pickLocalizedText(option.label, locale.value); }
 function setCustomFieldValue(id: string, value: unknown) { customFieldValues[id] = customFieldInputText(value); }
 function customFieldText(id: string) { return customFieldInputText(customFieldValues[id]); }
-const pageContext = usePageContext() as ReturnType<typeof usePageContext> & { user?: { id: string; email?: string | null } | null; site?: { orderNotice?: LocalizedNullableText | null } | null };
+const pageContext = usePageContext() as ReturnType<typeof usePageContext> & { user?: { id: string; email?: string | null } | null; site?: { orderNotice?: LocalizedNullableText | null; showStockCount?: boolean } | null };
 const user = pageContext.user ?? null;
 const checkoutOrderNotice = computed(() => {
   const configured = pageContext.site?.orderNotice

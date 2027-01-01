@@ -186,7 +186,7 @@ export async function getPublicProductDetail(database: D1Database, slug: string)
   const primary = skus[0];
   if (!primary) return null;
   const isSupplierProduct = skuRows.every((sku) => sku.fulfillmentSource === "SUPPLIER" || sku.deliveryType === "SUPPLIER");
-  const soldCount = !isSupplierProduct && item.showSoldCount === true
+  const soldCount = !isSupplierProduct && site.showSoldCount === true && item.showSoldCount === true
     ? ((await getSoldCountsByProductIds(db, [item.id])).get(item.id) ?? 0)
     : null;
   const customFields = primary.deliveryType === "SUPPLIER" ? [] : parseCustomFieldConfig(item.customFieldsJson);
@@ -325,7 +325,7 @@ export async function getPublicCatalog(database: D1Database): Promise<PublicCata
   const soldCountProductIds = products.flatMap((item) => {
     const sku = primaryByProduct.get(item.id);
     if (!sku || sku.fulfillmentSource === "SUPPLIER" || sku.deliveryType === "SUPPLIER") return [];
-    return item.showSoldCount === true ? [item.id] : [];
+    return site.showSoldCount === true && item.showSoldCount === true ? [item.id] : [];
   });
   const [cardStockRows, soldCountByProductId] = await Promise.all([
     cardSkuIds.length ? db.select({ productSkuId: card.productSkuId, availableStock: sql<number>`count(*)` }).from(card).where(and(inArray(card.productSkuId, cardSkuIds), eq(card.status, "UNUSED"))).groupBy(card.productSkuId) : Promise.resolve([]),
@@ -377,7 +377,7 @@ export async function getPublicCatalog(database: D1Database): Promise<PublicCata
         priceMinor,
         originalPrice: originalPriceMinor !== null ? formatMinor(originalPriceMinor, currency) : null,
         originalPriceMinor,
-        soldCount: !isSupplierSku && item.showSoldCount === true ? (soldCountByProductId.get(item.id) ?? 0) : null,
+        soldCount: !isSupplierSku && site.showSoldCount === true && item.showSoldCount === true ? (soldCountByProductId.get(item.id) ?? 0) : null,
         currency,
         deliveryType: sku.deliveryType,
         physicalStock: sku.physicalStock,
