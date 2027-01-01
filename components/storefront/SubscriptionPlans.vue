@@ -17,7 +17,7 @@
           <span class="text-sm text-muted-foreground">{{ plan.periods[selected[planIndex]].suffix }}</span>
         </div>
         <div class="mt-5 flex flex-wrap justify-center gap-1.5">
-          <Button v-for="(period, periodIndex) in plan.periods" :key="period.label" size="sm" class="cursor-pointer" :variant="selected[planIndex] === periodIndex ? 'default' : 'outline'" @click="selected[planIndex] = periodIndex">{{ period.label }}</Button>
+          <button v-for="(period, periodIndex) in plan.periods" :key="period.label" type="button" class="cursor-pointer rounded-md border px-3 py-1.5 text-sm font-medium transition-colors" :class="selected[planIndex] === periodIndex ? 'border-primary bg-primary text-primary-foreground' : 'bg-background hover:bg-muted'" @click="selected[planIndex] = periodIndex">{{ period.label }}</button>
         </div>
         <ul class="mt-5 flex-1 space-y-2 text-sm leading-6 text-muted-foreground">
           <li>{{ plan.trafficLine }}</li>
@@ -27,7 +27,7 @@
           <li>支持 Clash / v2rayN / Shadowrocket 等主流客户端</li>
           <li>虚拟商品，开通后不支持无理由退款</li>
         </ul>
-        <Button class="mt-6 w-full cursor-pointer" as-child><a :href="`/product/${plan.slug}`">购买</a></Button>
+        <Button class="mt-6 w-full cursor-pointer" as-child><a :href="`/product/${plan.slug}?direct=1&sku=${encodeURIComponent(plan.periods[selected[planIndex]].label)}`">立即下单</a></Button>
       </article>
     </div>
     <p class="mt-4 text-sm text-muted-foreground">还没有客户端？<a class="font-medium text-foreground underline underline-offset-4" href="/download">前往客户端下载与导入教程</a></p>
