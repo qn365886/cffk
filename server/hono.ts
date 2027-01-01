@@ -64,6 +64,7 @@ function getApp() {
   app.post("/api/suppliers/dujiao-next/callback/:accountId", async (context) => handleDujiaoSupplierCallback(context.env.DB, context.req.param("accountId"), context.req.raw));
   registerMediaRoutes(app);
   registerSubscriptionRoutes(app);
+  app.get("/.well-known/waffo-verify.txt", (context) => context.text("6baf128f86184539454c2d942e3f6616"));
   app.get("/api/security/turnstile", async (context) => {
     const config = getTurnstileConfig(env);
     if (!config.enabled) return context.json({ enabled: false, siteKey: null, checkoutEnabled: false });
