@@ -38,6 +38,8 @@
       </div>
     </section>
 
+    <SubscriptionPlans />
+
     <section class="mx-auto w-full max-w-6xl flex-1 px-5 py-10 sm:py-12">
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -140,6 +142,7 @@ import defaultProductImage from "@/assets/product_img.jpg?url";
 import { useData } from "vike-vue/useData";
 import { usePageContext } from "vike-vue/usePageContext";
 import PublicNav from "@/components/storefront/PublicNav.vue";
+import SubscriptionPlans from "@/components/storefront/SubscriptionPlans.vue";
 import StorefrontFooter from "@/components/storefront/StorefrontFooter.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

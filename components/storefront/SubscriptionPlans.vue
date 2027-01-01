@@ -1,0 +1,44 @@
+<template>
+  <section class="mx-auto w-full max-w-6xl px-5 pb-4 pt-10 sm:pt-12">
+    <div class="mb-6">
+      <h2 class="text-xl font-semibold tracking-normal">订阅套餐</h2>
+      <p class="mt-1 text-sm text-muted-foreground">下单后人工开通，预计 2 小时内交付本站订阅链接；续费回本站，链接不变。</p>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <article v-for="(plan, planIndex) in subscriptionPlans" :key="plan.slug" class="flex flex-col rounded-xl border bg-card p-5 shadow-sm transition-shadow hover:shadow-lg">
+        <div class="flex items-start justify-between gap-2">
+          <h3 class="font-semibold leading-snug">{{ plan.name }}</h3>
+          <Badge v-if="plan.badge" variant="secondary" class="shrink-0">{{ plan.badge }}</Badge>
+          <Badge v-else variant="outline" class="shrink-0 text-emerald-600">库存充足</Badge>
+        </div>
+        <div class="mt-5 text-center">
+          <span class="align-top text-lg font-medium">¥</span>
+          <span class="text-5xl font-bold tracking-tight">{{ plan.periods[selected[planIndex]].price }}</span>
+          <span class="text-sm text-muted-foreground">{{ plan.periods[selected[planIndex]].suffix }}</span>
+        </div>
+        <div class="mt-5 flex flex-wrap justify-center gap-1.5">
+          <Button v-for="(period, periodIndex) in plan.periods" :key="period.label" size="sm" class="cursor-pointer" :variant="selected[planIndex] === periodIndex ? 'default' : 'outline'" @click="selected[planIndex] = periodIndex">{{ period.label }}</Button>
+        </div>
+        <ul class="mt-5 flex-1 space-y-2 text-sm leading-6 text-muted-foreground">
+          <li>{{ plan.trafficLine }}</li>
+          <li>全部节点 1 倍率扣流量</li>
+          <li>同时在线 {{ plan.devices }} 台设备</li>
+          <li>多地区节点，失效刷新订阅即可恢复</li>
+          <li>支持 Clash / v2rayN / Shadowrocket 等主流客户端</li>
+          <li>虚拟商品，开通后不支持无理由退款</li>
+        </ul>
+        <Button class="mt-6 w-full cursor-pointer" as-child><a :href="`/product/${plan.slug}`">购买</a></Button>
+      </article>
+    </div>
+    <p class="mt-4 text-sm text-muted-foreground">还没有客户端？<a class="font-medium text-foreground underline underline-offset-4" href="/download">前往客户端下载与导入教程</a></p>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { reactive } from "vue";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { subscriptionPlans } from "@/lib/subscription-plans";
+
+const selected = reactive(subscriptionPlans.map(() => 0));
+</script>
