@@ -105,6 +105,8 @@ export const siteSetting = sqliteTable("siteSetting", {
   footerCode: text("footerCode"),
   translationsJson: text("translationsJson"),
   registrationEnabled: integer("registrationEnabled", { mode: "boolean" }).notNull().default(false),
+  showSoldCount: integer("showSoldCount", { mode: "boolean" }).notNull().default(false),
+  showStockCount: integer("showStockCount", { mode: "boolean" }).notNull().default(false),
   checkoutTurnstileEnabled: integer("checkoutTurnstileEnabled", { mode: "boolean" }).notNull().default(false),
   timezone: text("timezone").notNull().default("Asia/Shanghai"),
   currency: text("currency").notNull().default("CNY"),
