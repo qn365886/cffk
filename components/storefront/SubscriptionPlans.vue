@@ -12,8 +12,8 @@
           <Badge v-else variant="outline" class="shrink-0 text-emerald-600">库存充足</Badge>
         </div>
         <div class="mt-5 text-center">
-          <span class="align-top text-lg font-medium">¥</span>
-          <span class="text-5xl font-bold tracking-tight">{{ plan.periods[selected[planIndex]].price }}</span>
+          <span class="align-top text-lg font-medium">$</span>
+          <span class="text-5xl font-bold tracking-tight">{{ plan.periods[selected[planIndex]].price.toFixed(2) }}</span>
           <span class="text-sm text-muted-foreground">{{ plan.periods[selected[planIndex]].suffix }}</span>
         </div>
         <div class="mt-5 flex flex-wrap justify-center gap-1.5">

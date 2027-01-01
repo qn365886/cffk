@@ -60,6 +60,17 @@ export type HashpayConfig = {
   returnUrl: string;
 };
 
+export type WaffoConfig = {
+  schemaVersion: 1;
+  merchantId: string;
+  privateKey: string;
+  webhookPublicKey: string;
+  /** Local productSkuId (as string) -> Waffo product ID (PROD_xxx). */
+  productMap: Record<string, string>;
+  notifyUrl: string;
+  returnUrl: string;
+};
+
 export type PerpayConfig = {
   schemaVersion: 1;
   baseUrl: string;
@@ -69,7 +80,7 @@ export type PerpayConfig = {
   returnUrl: string;
 };
 
-export type PaymentProviderConfig = AlipayConfig | EpayConfig | BepusdtConfig | StripeConfig | HashpayConfig | PerpayConfig;
+export type PaymentProviderConfig = AlipayConfig | EpayConfig | BepusdtConfig | StripeConfig | HashpayConfig | PerpayConfig | WaffoConfig;
 
 export type EmailProviderConfig =
   | { kind: "smtp"; host: string; port: number; secure: boolean; username: string; password: string; authType?: "plain" | "login" | "cram-md5"; from: string; fromName?: string; replyTo?: string }
@@ -288,6 +299,40 @@ export function parsePerpayConfig(json: string): PerpayConfig {
     baseUrl: parsed.origin,
     apiSecret: requirePerpaySecret(value.apiSecret, "apiSecret"),
     webhookSecret: requirePerpaySecret(value.webhookSecret, "webhookSecret"),
+    notifyUrl: requirePaymentUrl(value.notifyUrl, "notifyUrl", true),
+    returnUrl: requirePaymentUrl(value.returnUrl, "returnUrl", true),
+  };
+}
+
+function parseWaffoProductMap(value: unknown): Record<string, string> {
+  // Stored as JSON text from the admin form; an already-parsed object is
+  // accepted too so programmatic configuration keeps working.
+  let parsed: unknown = value;
+  if (typeof value === "string") {
+    try { parsed = JSON.parse(value); } catch { throw new Error("Invalid configuration: productMap must be a JSON object"); }
+  }
+  if (!isRecord(parsed)) throw new Error("Invalid configuration: productMap must be a JSON object");
+  const entries = Object.entries(parsed);
+  if (!entries.length) throw new Error("Invalid configuration: productMap must not be empty");
+  const productMap: Record<string, string> = {};
+  for (const [skuId, productId] of entries) {
+    if (!/^\d+$/.test(skuId.trim()) || typeof productId !== "string" || !/^PROD_[A-Za-z0-9]+$/.test(productId.trim())) {
+      throw new Error("Invalid configuration: productMap must map productSkuId to a PROD_ product ID");
+    }
+    productMap[skuId.trim()] = productId.trim();
+  }
+  return productMap;
+}
+
+export function parseWaffoConfig(json: string): WaffoConfig {
+  const value = parseJsonObject(json, "Waffo");
+  requireSchemaVersion(value, "schemaVersion");
+  return {
+    schemaVersion: 1,
+    merchantId: requireString(value.merchantId, "merchantId"),
+    privateKey: requireString(value.privateKey, "privateKey"),
+    webhookPublicKey: requireString(value.webhookPublicKey, "webhookPublicKey"),
+    productMap: parseWaffoProductMap(value.productMap),
     notifyUrl: requirePaymentUrl(value.notifyUrl, "notifyUrl", true),
     returnUrl: requirePaymentUrl(value.returnUrl, "returnUrl", true),
   };
