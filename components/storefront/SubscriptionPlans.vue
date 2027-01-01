@@ -2,7 +2,7 @@
   <section id="plans" class="mx-auto w-full max-w-6xl px-5 pb-4 pt-10 sm:pt-12">
     <div class="mb-6">
       <h2 class="text-xl font-semibold tracking-normal">订阅套餐</h2>
-      <p class="mt-1 text-sm text-muted-foreground">下单后人工开通，预计 2 小时内交付本站订阅链接；续费回本站，链接不变。</p>
+      <p class="mt-1 text-sm text-muted-foreground">多地区优质节点，干净流畅，支持解锁 ChatGPT、Gemini、Muse 等 AI 工具。</p>
     </div>
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <article v-for="(plan, planIndex) in subscriptionPlans" :key="plan.slug" class="flex flex-col rounded-xl border bg-card p-5 shadow-sm transition-shadow hover:shadow-lg">
@@ -21,7 +21,8 @@
         </div>
         <ul class="mt-5 flex-1 space-y-2 text-sm leading-6 text-muted-foreground">
           <li>{{ plan.trafficLine }}</li>
-          <li>全部节点 1 倍率扣流量</li>
+          <li>节点干净，流畅稳定</li>
+          <li>支持解锁 ChatGPT / Gemini / Muse 等 AI 工具</li>
           <li>同时在线 {{ plan.devices }} 台设备</li>
           <li>多地区节点，失效刷新订阅即可恢复</li>
           <li>支持 Clash / v2rayN / Shadowrocket 等主流客户端</li>
