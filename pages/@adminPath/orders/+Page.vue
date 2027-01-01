@@ -31,7 +31,7 @@
       <template #cell-delivery="{ row }"><Badge :variant="row.deliveryStatus === 'FAILED' ? 'destructive' : row.deliveryStatus === 'DELIVERED' ? 'default' : 'secondary'">{{ deliveryLabel(row.deliveryStatus) }}</Badge></template>
       <template #cell-status="{ row }"><Badge :variant="statusVariant(row.status)">{{ statusLabel(row.status) }}</Badge></template>
       <template #cell-createdAt="{ row }"><span class="whitespace-nowrap text-xs">{{ formatDate(row.createdAt) }}</span></template>
-      <template #actions="{ row }"><div class="flex min-w-[22rem] justify-end gap-1"><Button variant="ghost" size="sm" @click="showDetail(row.id)">查看</Button><Button v-if="row.status === 'PENDING'" variant="ghost" size="sm" @click="closeOrder(row.id)">关闭</Button><Button v-if="row.paymentStatus === 'UNPAID'" variant="ghost" size="sm" :disabled="replenishingOrderId === row.id" @click="openReplenish(row)">{{ replenishingOrderId === row.id ? '补单中...' : '补单' }}</Button><Button v-if="row.paymentStatus === 'PAID' && row.deliveryStatus !== 'DELIVERED'" variant="ghost" size="sm" @click="row.deliveryType === 'SUPPLIER' ? retrySupplierOrder(row.id) : openDelivery(row.id)">{{ row.deliveryType === 'SUPPLIER' ? '重试供应商发货' : '处理发货' }}</Button></div></template>
+      <template #actions="{ row }"><div class="flex min-w-[22rem] justify-end gap-1"><Button variant="ghost" size="sm" @click="showDetail(row.id)">查看</Button><Button v-if="row.status === 'PENDING'" variant="ghost" size="sm" @click="closeOrder(row.id)">关闭</Button><Button v-if="row.paymentStatus === 'UNPAID'" variant="ghost" size="sm" :disabled="replenishingOrderId === row.id" @click="openReplenish(row)">{{ replenishingOrderId === row.id ? '补单中...' : '补单' }}</Button><Button v-if="row.paymentStatus === 'PAID' && row.deliveryStatus !== 'DELIVERED'" variant="ghost" size="sm" @click="row.deliveryType === 'SUPPLIER' ? retrySupplierOrder(row.id) : openDelivery(row.id)">{{ row.deliveryType === 'SUPPLIER' ? '重试供应商发货' : '处理发货' }}</Button><Button v-if="row.paymentStatus === 'PAID' && row.deliveryStatus !== 'DELIVERED' && row.deliveryType === 'MANUAL'" variant="ghost" size="sm" @click="openSubscriptionDelivery(row)">订阅交付</Button></div></template>
       <template #pagination><Pagination :total="total" :page="page" :page-size="pageSize" :page-size-options="[10, 20, 50, 100]" @update:page="changePage" @update:page-size="changePageSize" /></template>
     </AdminDataTable>
 
@@ -184,6 +184,27 @@
       </DialogContent>
     </Dialog>
 
+    <Dialog v-model:open="subscriptionOpen">
+      <DialogContent class="max-w-xl">
+        <DialogHeader><DialogTitle>订阅交付</DialogTitle><DialogDescription>粘贴为该订单采购的上游订阅链接，系统自动校验、改名隐藏并生成本站订阅链接交付买家（站内+邮件）。上游链接不会发给买家。</DialogDescription></DialogHeader>
+        <div class="grid gap-4 py-2">
+          <label class="grid gap-2 text-sm font-medium">上游订阅链接<Input v-model="subscriptionForm.upstreamUrl" placeholder="https://..." /></label>
+          <div class="grid grid-cols-3 gap-3">
+            <label class="grid gap-2 text-sm font-medium">时长（天）<Input v-model="subscriptionForm.durationDays" type="number" min="0" placeholder="流量包填 0" /></label>
+            <label class="grid gap-2 text-sm font-medium">流量（GB）<Input v-model="subscriptionForm.trafficQuotaGB" type="number" min="0" placeholder="不限填 0" /></label>
+            <label class="grid gap-2 text-sm font-medium">流量重置<Select v-model="subscriptionForm.trafficReset"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="MONTHLY">每月重置</SelectItem><SelectItem value="NONE">不重置</SelectItem></SelectContent></Select></label>
+          </div>
+          <p v-if="subscriptionWarnings.length" class="rounded-md border border-orange-500/40 bg-orange-500/10 p-3 text-sm text-orange-700 dark:text-orange-300">{{ subscriptionWarnings.join("；") }}。确认无误可点「仍然交付」。</p>
+          <p v-if="subscriptionResult" class="break-all rounded-md border bg-muted/40 p-3 font-mono text-xs">{{ subscriptionResult }}</p>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" :disabled="subscriptionBusy" @click="subscriptionOpen = false">取消</Button>
+          <Button v-if="subscriptionWarnings.length" variant="outline" :disabled="subscriptionBusy" @click="submitSubscriptionDelivery(true)">仍然交付</Button>
+          <Button :disabled="subscriptionBusy" @click="submitSubscriptionDelivery(false)">{{ subscriptionBusy ? "校验交付中..." : "校验并交付" }}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
     <Dialog v-model:open="replenishDialogOpen">
       <DialogContent class="max-w-md">
         <DialogHeader>
@@ -230,6 +251,7 @@ import { BanIcon, RefreshCwIcon, Trash2Icon } from "@lucide/vue";
 import { toast } from "vue-sonner";
 import { runTelefunc } from "@/lib/telefunc-client";
 import { formatDateInTimezone, useSiteTimezone } from "@/lib/site-timezone";
+import { onDeliverSubscription } from "@/server/subscription/admin.telefunc";
 import { onCloseAdminOrder, onCloseAllPendingAdminOrders, onDeleteAllClosedAdminOrders, onDeleteClosedAdminOrders, onGetAdminOrderDetail, onGetAdminOrders, onRecordManualDelivery, onReplenishAdminOrder, onRetryAutomaticDelivery } from "@/server/order/admin.telefunc";
 
 type Order = Awaited<ReturnType<typeof onGetAdminOrders>>["orders"][number];
@@ -333,6 +355,32 @@ function deliveryLabel(value: Order["deliveryStatus"]) { return { NOT_DELIVERED:
 function paymentChannelLabel(value: string) { return ({ web: "网页/H5", wap: "H5", face_to_face: "当面付", alipay: "支付宝", wxpay: "微信", qqpay: "QQ 钱包" } as Record<string, string>)[value] ?? value; }
 function deliveryTypeLabel(value: unknown) {
   return { CARD_AUTO: "自动卡密", FIXED_CARD: "固定内容", MANUAL: "人工发货", EXPRESS: "快递发货", SUPPLIER: "供应商履约" }[value as Order["deliveryType"]] ?? "-";
+}
+
+const subscriptionOpen = ref(false); const subscriptionBusy = ref(false); const subscriptionOrderId = ref<number | null>(null);
+const subscriptionForm = reactive({ upstreamUrl: "", durationDays: "30", trafficQuotaGB: "0", trafficReset: "MONTHLY" as "MONTHLY" | "NONE" });
+const subscriptionWarnings = ref<string[]>([]); const subscriptionResult = ref("");
+function openSubscriptionDelivery(row: Order) { subscriptionOrderId.value = row.id; subscriptionForm.upstreamUrl = ""; subscriptionWarnings.value = []; subscriptionResult.value = ""; subscriptionOpen.value = true; }
+const subscriptionErrorLabels: Record<string, string> = { SUBSCRIPTION_UPSTREAM_URL_INVALID: "上游链接格式不正确，需要 https 链接。", SUBSCRIPTION_UPSTREAM_ALREADY_DELIVERED: "这个上游链接已经交付给其他订单，不能重复使用。", SUBSCRIPTION_UPSTREAM_UNREACHABLE: "上游链接拉取不到节点，请检查链接是否有效。", ORDER_ALREADY_DELIVERED: "该订单已发货。", ORDER_NOT_PAID: "该订单未支付。", ORDER_DELIVERY_TYPE_INVALID: "该订单不是人工发货类型。", ORDER_DELIVERY_IN_PROGRESS: "该订单正在发货处理中，请稍后刷新。", SITE_URL_NOT_CONFIGURED: "后台未配置站点正式域名（siteUrl），请先在站点设置填写。", SUBSCRIPTION_SECRET_UNAVAILABLE: "服务器密钥未配置。" };
+async function submitSubscriptionDelivery(force: boolean) {
+  if (!subscriptionOrderId.value || subscriptionBusy.value) return;
+  if (!subscriptionForm.upstreamUrl.trim()) { toast.error("请先粘贴上游订阅链接。"); return; }
+  subscriptionBusy.value = true;
+  try {
+    const result = await runTelefunc(() => onDeliverSubscription({ orderId: subscriptionOrderId.value!, upstreamUrl: subscriptionForm.upstreamUrl.trim(), durationDays: Number(subscriptionForm.durationDays) > 0 ? Number(subscriptionForm.durationDays) : null, trafficQuotaGB: Number(subscriptionForm.trafficQuotaGB) > 0 ? Number(subscriptionForm.trafficQuotaGB) : null, trafficReset: subscriptionForm.trafficReset, force }), { notifyError: false });
+    if (!result.delivered) {
+      const labels: Record<string, string> = { UPSTREAM_EXPIRES_BEFORE_PLAN: "上游到期时间短于所售时长", UPSTREAM_TRAFFIC_BELOW_PLAN: "上游剩余流量低于所售流量" };
+      subscriptionWarnings.value = result.warnings.map((code) => labels[code] ?? code);
+      return;
+    }
+    subscriptionWarnings.value = [];
+    subscriptionResult.value = result.subscriptionLink;
+    toast.success(`订阅已交付（${result.nodeCount} 个节点），买家链接已生成并通知。`);
+    await loadOrders();
+  } catch (cause) {
+    const code = cause instanceof Error ? cause.message : "";
+    toast.error(subscriptionErrorLabels[code] ?? "订阅交付失败，请检查链接后重试。");
+  } finally { subscriptionBusy.value = false; }
 }
 onMounted(loadOrders);
 </script>
