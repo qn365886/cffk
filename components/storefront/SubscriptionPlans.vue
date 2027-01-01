@@ -17,7 +17,7 @@
           <span class="text-sm text-muted-foreground">{{ plan.periods[selected[planIndex]].suffix }}</span>
         </div>
         <div class="mt-5 flex flex-wrap justify-center gap-1.5">
-          <a v-for="(period, periodIndex) in plan.periods" :key="period.label" :href="`/?p_${plan.slug}=${encodeURIComponent(period.label)}#plans`" class="cursor-pointer rounded-md border px-3 py-1.5 text-sm font-medium transition-colors" :class="selected[planIndex] === periodIndex ? 'border-primary bg-primary text-primary-foreground' : 'bg-background hover:bg-muted'" @click.prevent="selected[planIndex] = periodIndex">{{ period.label }}</a>
+          <a v-for="(period, periodIndex) in plan.periods" :key="period.label" :href="`/?p_${plan.slug}=${encodeURIComponent(period.label)}#plans`" class="cursor-pointer rounded-md border px-3 py-1.5 text-sm font-medium transition-colors" :class="selected[planIndex] === periodIndex ? 'border-primary bg-primary text-primary-foreground' : 'bg-background hover:bg-muted'" @click.prevent="selected[planIndex] = periodIndex" @mouseenter="selected[planIndex] = periodIndex" @focus="selected[planIndex] = periodIndex">{{ period.label }}</a>
         </div>
         <ul class="mt-5 flex-1 space-y-2 text-sm leading-6 text-muted-foreground">
           <li>{{ plan.trafficLine }}</li>
