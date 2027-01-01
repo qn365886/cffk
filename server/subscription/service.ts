@@ -175,9 +175,13 @@ export async function fetchSubscriptionPayload(
 export function subscriptionUserinfoHeader(payload: SubscriptionPayload): string | null {
   const { entitlement, info } = payload;
   const parts: string[] = [];
-  if (entitlement.trafficQuotaBytes != null && info.remainingBytes != null) {
-    const used = Math.max(0, entitlement.trafficQuotaBytes - info.remainingBytes);
-    parts.push(`upload=0`, `download=${used}`, `total=${entitlement.trafficQuotaBytes}`);
+  const remaining = info.remainingBytes ?? entitlement.upstreamRemainingBytes;
+  if (remaining != null) {
+    // Fall back to remaining-as-total when the plan quota was not recorded,
+    // so clients still show traffic instead of nothing.
+    const total = entitlement.trafficQuotaBytes ?? remaining;
+    const used = Math.max(0, total - remaining);
+    parts.push(`upload=0`, `download=${used}`, `total=${total}`);
   }
   const expiresAt = entitlement.expiresAt ?? info.expiresAt;
   if (expiresAt) parts.push(`expire=${Math.floor(expiresAt.getTime() / 1000)}`);
