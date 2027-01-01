@@ -11,3 +11,5 @@ export async function expireSubscriptionEntitlements(database: D1Database, now =
     .returning({ id: subscriptionEntitlement.id });
   return { expired: updated.length };
 }
+
+// Redeploy trigger: previous deploy hit CF script startup timeout (10021).
