@@ -117,7 +117,7 @@
               </div>
               <Alert v-else-if="result.paymentStatus === 'PAID'">
                 <AlertTitle>{{ messages.guestOrders.detail.awaitingDeliveryTitle }}</AlertTitle>
-                <AlertDescription>{{ messages.guestOrders.detail.awaitingDeliveryDescription }}</AlertDescription>
+                <AlertDescription>{{ messages.guestOrders.detail.awaitingDeliveryDescription }}<span v-if="deliveryCountdown" class="mt-1 block font-medium">{{ deliveryCountdown }}</span></AlertDescription>
               </Alert>
             </CardContent>
             <CardFooter v-if="result.paymentStatus === 'UNPAID'" class="justify-end border-t pt-5">
@@ -214,6 +214,20 @@ const pageContext = usePageContext();
 const rawOrderNo = pageContext.urlParsed.search.orderNo;
 const requestedOrderNo = (typeof rawOrderNo === "string" ? rawOrderNo : "").trim();
 const result = ref<PublicOrder | null>(null);
+const nowTick = ref(Date.now());
+let nowTimer: ReturnType<typeof setInterval> | undefined;
+const deliveryCountdown = computed(() => {
+  const order = result.value;
+  if (!order || order.paymentStatus !== "PAID" || order.deliveryStatus === "DELIVERED" || order.deliveryType !== "MANUAL" || !order.paidAt) return "";
+  const deadline = new Date(order.paidAt).getTime() + 2 * 60 * 60 * 1000;
+  const remaining = deadline - nowTick.value;
+  if (remaining <= 0) return "开通处理中，如已超时请联系客服，我们会尽快交付。";
+  const totalSeconds = Math.floor(remaining / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return `预计 2 小时内开通，剩余 ${hours} 小时 ${minutes} 分 ${seconds} 秒。开通后订阅链接会显示在这里并发送到您的邮箱。`;
+});
 const error = ref<string | null>(null);
 const resumingPayment = ref(false);
 const guestGroups = ref<GuestGroup[]>([]);
@@ -273,6 +287,7 @@ function backToGuestList() {
 }
 
 onMounted(() => {
+  nowTimer = setInterval(() => { nowTick.value = Date.now(); }, 1000);
   loadGuestGroups();
   void loadTurnstile().catch(() => { toast.error(messages.value.guestOrders.recovery.captchaLoadFailed); });
   nextTick(() => {
@@ -296,6 +311,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  if (nowTimer) clearInterval(nowTimer);
   sidebarResizeObserver?.disconnect();
   if (recoveryCooldownTimer) clearInterval(recoveryCooldownTimer);
 });
