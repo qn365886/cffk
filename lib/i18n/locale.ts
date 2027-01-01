@@ -11,14 +11,19 @@ export function isStorefrontLocale(value: string | null | undefined): value is S
 }
 
 export function detectBrowserLocale(browserLocales: readonly string[]): StorefrontLocale {
+  // Chinese first: many buyers run an English-first browser with Chinese also
+  // present in Accept-Language; prefer Chinese whenever it appears at all.
+  // English is used only when no Chinese locale is offered. The UI language
+  // switcher (cookie) always wins over this detection.
+  let hasEnglish = false;
   for (const browserLocale of browserLocales) {
     const normalizedLocale = browserLocale.toLowerCase();
     if (normalizedLocale === "zh-tw" || normalizedLocale.startsWith("zh-hant") || normalizedLocale.startsWith("zh-hk") || normalizedLocale.startsWith("zh-mo")) return "zh-TW";
-    if (normalizedLocale.startsWith("en")) return "en-US";
     if (normalizedLocale.startsWith("zh")) return "zh-CN";
+    if (normalizedLocale.startsWith("en")) hasEnglish = true;
   }
 
-  return defaultStorefrontLocale;
+  return hasEnglish ? "en-US" : defaultStorefrontLocale;
 }
 
 export function readCookieValue(cookieHeader: string | null | undefined, name: string) {
