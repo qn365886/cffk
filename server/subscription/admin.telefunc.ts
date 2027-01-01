@@ -179,3 +179,78 @@ async function internalOnDeliverSubscription(input: DeliverSubscriptionInput) {
 }
 
 export const onDeliverSubscription = telefuncAction(internalOnDeliverSubscription);
+
+async function internalOnListAdminSubscriptions() {
+  const { db } = requireAdmin();
+  const { desc } = await import("drizzle-orm");
+  const records = await db.select({
+    id: subscriptionEntitlement.id,
+    orderId: subscriptionEntitlement.orderId,
+    ownerUserId: subscriptionEntitlement.ownerUserId,
+    planName: subscriptionEntitlement.planNameSnapshot,
+    status: subscriptionEntitlement.status,
+    startsAt: subscriptionEntitlement.startsAt,
+    expiresAt: subscriptionEntitlement.expiresAt,
+    trafficQuotaBytes: subscriptionEntitlement.trafficQuotaBytes,
+    upstreamRemainingBytes: subscriptionEntitlement.upstreamRemainingBytes,
+    upstreamExpiresAt: subscriptionEntitlement.upstreamExpiresAt,
+    lastFetchStatus: subscriptionEntitlement.lastFetchStatus,
+  }).from(subscriptionEntitlement).orderBy(desc(subscriptionEntitlement.id)).limit(200);
+  return { subscriptions: records };
+}
+
+export interface RenewSubscriptionInput {
+  entitlementId: number;
+  /** New upstream URL bought for the renewal; omit when upstream was extended in place. */
+  upstreamUrl?: string;
+  addDays?: number | null;
+  trafficQuotaGB?: number | null;
+}
+
+/** Renewal keeps the buyer token/link: swap or extend upstream behind it. */
+async function internalOnRenewSubscription(input: RenewSubscriptionInput) {
+  const { db, runtime } = requireAdmin();
+  const [record] = await db.select().from(subscriptionEntitlement)
+    .where(eq(subscriptionEntitlement.id, input.entitlementId)).limit(1);
+  if (!record) appError("SUBSCRIPTION_NOT_FOUND");
+  const now = new Date();
+  const updates: Record<string, unknown> = { status: "ACTIVE", updatedAt: now };
+  if (input.addDays && input.addDays > 0) {
+    const base = record.expiresAt && record.expiresAt > now ? record.expiresAt : now;
+    updates.expiresAt = new Date(base.getTime() + input.addDays * 86_400_000);
+    updates.durationDays = (record.durationDays ?? 0) + input.addDays;
+  }
+  if (input.trafficQuotaGB && input.trafficQuotaGB > 0) {
+    updates.trafficQuotaBytes = Math.round(input.trafficQuotaGB * 1024 ** 3);
+  }
+  const upstreamUrl = input.upstreamUrl?.trim() ?? "";
+  if (upstreamUrl) {
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(upstreamUrl);
+      if (parsedUrl.protocol !== "https:") throw new Error("not https");
+    } catch {
+      appError("SUBSCRIPTION_UPSTREAM_URL_INVALID");
+    }
+    const upstreamUrlHash = await sha256Hex(parsedUrl!.toString());
+    const [duplicate] = await db.select({ id: subscriptionEntitlement.id }).from(subscriptionEntitlement)
+      .where(eq(subscriptionEntitlement.upstreamUrlHash, upstreamUrlHash)).limit(1);
+    if (duplicate && duplicate.id !== record.id) appError("SUBSCRIPTION_UPSTREAM_ALREADY_DELIVERED");
+    const probe = await probeUpstream(parsedUrl!.toString());
+    if (!probe.realNodeCount) appError("SUBSCRIPTION_UPSTREAM_UNREACHABLE");
+    const secret = typeof runtime.BETTER_AUTH_SECRET === "string" ? runtime.BETTER_AUTH_SECRET : "";
+    if (!secret) appError("SUBSCRIPTION_SECRET_UNAVAILABLE");
+    updates.upstreamUrlCipher = await encryptUpstreamUrl(parsedUrl!.toString(), secret);
+    updates.upstreamUrlHash = upstreamUrlHash;
+    updates.upstreamRemainingBytes = probe.info.remainingBytes;
+    updates.upstreamResetDays = probe.info.resetInDays;
+    updates.upstreamExpiresAt = probe.info.expiresAt;
+    updates.upstreamInfoUpdatedAt = now;
+  }
+  await db.update(subscriptionEntitlement).set(updates)
+    .where(eq(subscriptionEntitlement.id, record.id));
+  return { renewed: true as const, entitlementId: record.id, expiresAt: (updates.expiresAt as Date | undefined) ?? record.expiresAt };
+}
+
+export const onListAdminSubscriptions = telefuncAction(internalOnListAdminSubscriptions);
+export const onRenewSubscription = telefuncAction(internalOnRenewSubscription);

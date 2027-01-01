@@ -8,6 +8,7 @@ import { reconcilePendingAlipayPayments } from "./payment/reconciliation-service
 import { processPendingSupplierOrders } from "./supplier/process";
 import { runSupplierMaintenance } from "./supplier/maintenance";
 import { pruneExpiredVerifications, pruneUnverifiedUsers, UNVERIFIED_USER_RETENTION_MS } from "./user/cleanup";
+import { expireSubscriptionEntitlements } from "./subscription/maintenance";
 
 export const ORDER_PAYMENT_TIMEOUT_MS = 30 * 60 * 1000;
 export { UNVERIFIED_USER_RETENTION_MS };
@@ -81,6 +82,17 @@ export async function runScheduledMaintenance(database: D1Database, runtime: Rec
       failedTasks += 1;
       failures.push(`未验证用户清理: ${errorMessage(cause)}`);
       reportUnexpectedServerError("scheduled-unverified-user-cleanup", cause);
+    }
+  }
+
+  if (runFiveMinuteMaintenance) {
+    attemptedTasks += 1;
+    try {
+      await expireSubscriptionEntitlements(database, now);
+    } catch (cause) {
+      failedTasks += 1;
+      failures.push(`订阅到期停用: ${errorMessage(cause)}`);
+      reportUnexpectedServerError("scheduled-subscription-expire", cause);
     }
   }
 
