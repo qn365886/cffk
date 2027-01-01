@@ -3,6 +3,7 @@ import { PaymentCallbackService } from "./payment/callback-service";
 import { MAX_PAYMENT_CALLBACK_BYTES, normalizePaymentCallbackPayload } from "./payment/callback-payload";
 import { reportUnexpectedRequestError } from "./error-handling";
 import { registerMediaRoutes } from "./media/routes";
+import { registerSubscriptionRoutes } from "./subscription/routes";
 import { telefuncHandler } from "./telefunc-handler";
 import vike from "@vikejs/hono";
 import { Hono, type Context } from "hono";
@@ -62,6 +63,7 @@ function getApp() {
   }
   app.post("/api/suppliers/dujiao-next/callback/:accountId", async (context) => handleDujiaoSupplierCallback(context.env.DB, context.req.param("accountId"), context.req.raw));
   registerMediaRoutes(app);
+  registerSubscriptionRoutes(app);
   app.get("/api/security/turnstile", async (context) => {
     const config = getTurnstileConfig(env);
     if (!config.enabled) return context.json({ enabled: false, siteKey: null, checkoutEnabled: false });

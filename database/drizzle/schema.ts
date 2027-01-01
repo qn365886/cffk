@@ -703,6 +703,58 @@ export const media = sqliteTable(
   (table) => [uniqueIndex("media_fileKey_unique").on(table.fileKey), index("media_mimeType_idx").on(table.mimeType), index("media_path_idx").on(table.path), index("media_uploadedAt_id_idx").on(table.uploadedAt, table.id)],
 );
 
+export const subscriptionEntitlement = sqliteTable(
+  "subscriptionEntitlement",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    tokenHash: text("tokenHash").notNull(),
+    orderId: integer("orderId").references(() => order.id),
+    ownerUserId: text("ownerUserId").references(() => user.id),
+    productSkuId: integer("productSkuId").references(() => productSku.id),
+    planNameSnapshot: text("planNameSnapshot").notNull().default(""),
+    durationDays: integer("durationDays"),
+    trafficQuotaBytes: integer("trafficQuotaBytes"),
+    trafficReset: text("trafficReset", { enum: ["MONTHLY", "NONE"] }).notNull().default("MONTHLY"),
+    upstreamUrlCipher: text("upstreamUrlCipher").notNull(),
+    upstreamUrlHash: text("upstreamUrlHash").notNull(),
+    status: text("status", { enum: ["PENDING", "ACTIVE", "EXPIRED", "SUSPENDED"] }).notNull().default("PENDING"),
+    startsAt: integer("startsAt", { mode: "timestamp_ms" }),
+    expiresAt: integer("expiresAt", { mode: "timestamp_ms" }),
+    upstreamRemainingBytes: integer("upstreamRemainingBytes"),
+    upstreamResetDays: integer("upstreamResetDays"),
+    upstreamExpiresAt: integer("upstreamExpiresAt", { mode: "timestamp_ms" }),
+    upstreamInfoUpdatedAt: integer("upstreamInfoUpdatedAt", { mode: "timestamp_ms" }),
+    lastFetchStatus: text("lastFetchStatus", { enum: ["SUCCESS", "FAILED"] }),
+    lastFetchError: text("lastFetchError"),
+    createdAt,
+    updatedAt,
+  },
+  (table) => [
+    uniqueIndex("subscriptionEntitlement_tokenHash_unique").on(table.tokenHash),
+    uniqueIndex("subscriptionEntitlement_upstreamUrlHash_unique").on(table.upstreamUrlHash),
+    index("subscriptionEntitlement_owner_status_idx").on(table.ownerUserId, table.status),
+    index("subscriptionEntitlement_status_expiresAt_idx").on(table.status, table.expiresAt),
+    index("subscriptionEntitlement_orderId_idx").on(table.orderId),
+  ],
+);
+
+export const subscriptionNodeName = sqliteTable(
+  "subscriptionNodeName",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    entitlementId: integer("entitlementId").notNull().references(() => subscriptionEntitlement.id),
+    matchKey: text("matchKey").notNull(),
+    fallbackKey: text("fallbackKey").notNull(),
+    displayName: text("displayName").notNull(),
+    createdAt,
+    updatedAt,
+  },
+  (table) => [
+    uniqueIndex("subscriptionNodeName_entitlement_match_unique").on(table.entitlementId, table.matchKey),
+    index("subscriptionNodeName_entitlement_idx").on(table.entitlementId),
+  ],
+);
+
 export const schema = {
   user,
   session,
@@ -740,4 +792,6 @@ export const schema = {
 
   s3Config,
   media,
+  subscriptionEntitlement,
+  subscriptionNodeName,
 };
