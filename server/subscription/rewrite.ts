@@ -168,7 +168,7 @@ export function rewriteBase64Subscription(lines: string[], rename: RenameResolve
 
 // --- Clash YAML (line-level, preserves everything except names) ------------
 
-const PROXY_NAME_RE = /^(\s*-\s*name:\s*)(?:"([^"]*)"|'([^']*)'|(.+?))\s*$/;
+const PROXY_NAME_RE = /^(\s*(?:-\s*)?name:\s*)(?:"([^"]*)"|'([^']*)'|(.+?))\s*$/;
 const LIST_ITEM_RE = /^(\s*-\s+)(?:"([^"]*)"|'([^']*)'|(.+?))\s*$/;
 
 function unquote(match: RegExpMatchArray): string {
@@ -192,42 +192,72 @@ export function rewriteClashYaml(yaml: string, rename: RenameResolver): string {
   const lines = yaml.split(/\r?\n/);
   const out: string[] = [];
   let section: "proxies" | "groups" | "other" = "other";
-  let skippingBlockIndent: number | null = null;
+  let block: string[] | null = null;
+  let blockName: string | null = null;
+  let blockNameLine = -1;
+  let skippingDnsFilterIndent: number | null = null;
+
+  const flushBlock = () => {
+    if (!block) return;
+    if (blockName !== null && !parseInfoNode(blockName)) {
+      const display = rename(blockName);
+      if (display) {
+        if (blockNameLine >= 0) {
+          const indent = block[blockNameLine].match(/^\s*(?:-\s*)?/)?.[0] ?? "    ";
+          block[blockNameLine] = `${indent}name: ${JSON.stringify(display)}`;
+        }
+        out.push(...block);
+      }
+    }
+    block = null;
+    blockName = null;
+    blockNameLine = -1;
+  };
 
   for (const line of lines) {
-    if (/^proxies:\s*$/.test(line)) section = "proxies";
-    else if (/^proxy-groups:\s*$/.test(line)) section = "groups";
-    else if (/^\S/.test(line)) section = "other";
+    const isTop = /^\S/.test(line);
+    if (isTop) {
+      flushBlock();
+      skippingDnsFilterIndent = null;
+      if (/^proxies:\s*$/.test(line)) section = "proxies";
+      else if (/^proxy-groups:\s*$/.test(line)) section = "groups";
+      else section = "other";
+      out.push(line);
+      continue;
+    }
 
-    if (skippingBlockIndent !== null) {
+    // Drop upstream fake-ip-filter entries (they leak provider domains).
+    if (/^\s*fake-ip-filter:\s*$/.test(line)) {
+      skippingDnsFilterIndent = line.match(/^\s*/)?.[0].length ?? 0;
+      continue;
+    }
+    if (skippingDnsFilterIndent !== null) {
       const indent = line.match(/^\s*/)?.[0].length ?? 0;
-      const isNextItem = /^\s*-\s/.test(line) && indent <= skippingBlockIndent;
-      if (line.trim() && !isNextItem && indent > skippingBlockIndent) continue;
-      skippingBlockIndent = null;
+      if (line.trim() && indent > skippingDnsFilterIndent) continue;
+      skippingDnsFilterIndent = null;
     }
 
     if (section === "proxies") {
-      const match = line.match(PROXY_NAME_RE);
-      if (match) {
-        const name = unquote(match);
-        if (parseInfoNode(name)) {
-          skippingBlockIndent = line.match(/^\s*/)?.[0].length ?? 0;
-          continue;
-        }
-        const display = rename(name);
-        if (!display) {
-          skippingBlockIndent = line.match(/^\s*/)?.[0].length ?? 0;
-          continue;
-        }
-        out.push(`${match[1]}${JSON.stringify(display)}`);
+      const itemStart = /^\s*-\s*$/.test(line) || /^\s*-\s+name:/.test(line);
+      if (itemStart) {
+        flushBlock();
+        block = [line];
+        const match = line.match(PROXY_NAME_RE);
+        if (match) { blockName = unquote(match); blockNameLine = 0; }
         continue;
       }
+      if (block) {
+        const match = blockName === null ? line.match(PROXY_NAME_RE) : null;
+        if (match) { blockName = unquote(match); blockNameLine = block.length; }
+        block.push(line);
+        continue;
+      }
+      out.push(line);
+      continue;
     }
 
     if (section === "groups") {
       const match = line.match(LIST_ITEM_RE);
-      // Group member lines reference proxy or group names; only rewrite
-      // entries that resolve to a renamed proxy, drop info-node entries.
       if (match && !/:\s/.test(line)) {
         const name = unquote(match);
         if (parseInfoNode(name)) continue;
@@ -241,6 +271,7 @@ export function rewriteClashYaml(yaml: string, rename: RenameResolver): string {
 
     out.push(line);
   }
+  flushBlock();
   return out.join("\n");
 }
 

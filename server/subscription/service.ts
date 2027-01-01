@@ -104,6 +104,14 @@ async function buildRenameMap(
   return result;
 }
 
+/** Old Clash clients get rejected/unsupported payloads upstream; ask as ClashMeta. */
+export function normalizeUpstreamUserAgent(userAgent: string): string {
+  const ua = userAgent.trim();
+  if (!ua) return "ClashMeta/1.18.0";
+  if (/clash/i.test(ua) && !/meta|mihomo|verge|flclash|stash/i.test(ua)) return "ClashMeta/1.18.0";
+  return ua;
+}
+
 export async function fetchSubscriptionPayload(
   db: AppDb,
   env: Record<string, unknown>,
@@ -118,7 +126,7 @@ export async function fetchSubscriptionPayload(
   let upstreamText: string;
   try {
     const response = await fetch(upstreamUrl, {
-      headers: { "User-Agent": userAgent || "ClashMeta/1.0" },
+      headers: { "User-Agent": normalizeUpstreamUserAgent(userAgent) },
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) throw new Error(`UPSTREAM_HTTP_${response.status}`);
