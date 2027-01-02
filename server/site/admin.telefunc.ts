@@ -14,12 +14,19 @@ function maskCfApiToken(token: string | null | undefined) {
   if (!token) return { cfApiTokenConfigured: false, cfApiTokenMasked: "" };
   return { cfApiTokenConfigured: true, cfApiTokenMasked: `••••${token.slice(-4)}` };
 }
+function maskTgTokens(record: { tgReportBotToken?: string | null; tgExpireBotToken?: string | null }) {
+  const mask = (token?: string | null) => token ? `••••${token.slice(-4)}` : "";
+  return {
+    tgReportBotTokenConfigured: Boolean(record.tgReportBotToken), tgReportBotTokenMasked: mask(record.tgReportBotToken),
+    tgExpireBotTokenConfigured: Boolean(record.tgExpireBotToken), tgExpireBotTokenMasked: mask(record.tgExpireBotToken),
+  };
+}
 
 async function internalOnGetSiteSettings() {
   const { database } = requireAdmin();
   const record = await getSiteSettings(database);
-  const { translationsJson, cfApiToken, ...settings } = record;
-  return { ...settings, ...maskCfApiToken(cfApiToken), translations: readContentTranslations(translationsJson, SITE_TRANSLATION_FIELDS) };
+  const { translationsJson, cfApiToken, tgReportBotToken, tgExpireBotToken, ...settings } = record;
+  return { ...settings, ...maskCfApiToken(cfApiToken), ...maskTgTokens(record), translations: readContentTranslations(translationsJson, SITE_TRANSLATION_FIELDS) };
 }
 
 function normalizeSiteTranslations(input: unknown) {
@@ -50,9 +57,11 @@ async function internalOnSaveSiteSettings(input: SiteSettingsInput) {
   }
   const now = new Date();
   // Blank token field keeps the stored token (same convention as payment secrets).
-  if (!values.cfApiToken) {
+  if (!values.cfApiToken || !values.tgReportBotToken || !values.tgExpireBotToken) {
     const existing = await getSiteSettings(database);
-    values.cfApiToken = existing.cfApiToken ?? null;
+    if (!values.cfApiToken) values.cfApiToken = existing.cfApiToken ?? null;
+    if (!values.tgReportBotToken) values.tgReportBotToken = existing.tgReportBotToken ?? null;
+    if (!values.tgExpireBotToken) values.tgExpireBotToken = existing.tgExpireBotToken ?? null;
   }
   const translationsJson = serializeContentTranslations(normalizeSiteTranslations(input.translations), SITE_TRANSLATION_FIELDS);
   const [record] = await db
@@ -63,8 +72,8 @@ async function internalOnSaveSiteSettings(input: SiteSettingsInput) {
 
   if (!record) appError("SITE_SETTINGS_NOT_FOUND");
   invalidateSiteSettings(database);
-  const { translationsJson: savedTranslationsJson, cfApiToken: savedCfApiToken, ...saved } = record;
-  return { ...saved, ...maskCfApiToken(savedCfApiToken), translations: readContentTranslations(savedTranslationsJson, SITE_TRANSLATION_FIELDS) };
+  const { translationsJson: savedTranslationsJson, cfApiToken: savedCfApiToken, tgReportBotToken: _r, tgExpireBotToken: _e, ...saved } = record;
+  return { ...saved, ...maskCfApiToken(savedCfApiToken), ...maskTgTokens(record), translations: readContentTranslations(savedTranslationsJson, SITE_TRANSLATION_FIELDS) };
 }
 
 export const onGetSiteSettings = telefuncAction(internalOnGetSiteSettings);

@@ -12,7 +12,7 @@ import { PaymentLogService } from "./payment/log-service";
 import { getTurnstileConfig } from "@/lib/turnstile-config";
 import { eq } from "drizzle-orm";
 import { createDrizzleDb } from "@/database/drizzle";
-import { siteSetting } from "@/database/drizzle/schema";
+import { pageView, siteSetting } from "@/database/drizzle/schema";
 import { env } from "./env";
 import { handleDujiaoSupplierCallback } from "./supplier/callback";
 
@@ -62,6 +62,28 @@ function getApp() {
     }
   }
   app.post("/api/suppliers/dujiao-next/callback/:accountId", async (context) => handleDujiaoSupplierCallback(context.env.DB, context.req.param("accountId"), context.req.raw));
+
+  // Lightweight visit recording for the Telegram daily report (no IP/UA stored).
+  app.use("*", async (context, next) => {
+    await next();
+    try {
+      const path = context.req.path;
+      const tracked = path === "/" || path === "/download" || path.startsWith("/product/");
+      const ua = context.req.header("user-agent") ?? "";
+      if (context.req.method !== "GET" || !tracked || /bot|crawl|spider|headless/i.test(ua)) return;
+      const cf = (context.req.raw as Request & { cf?: { country?: string } }).cf;
+      let refererHost: string | null = null;
+      const referer = context.req.header("referer");
+      if (referer) { try { refererHost = new URL(referer).host; } catch { refererHost = null; } }
+      if (refererHost && refererHost.endsWith("365886.xyz")) refererHost = null;
+      const day = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
+      const insert = createDrizzleDb(context.env.DB).insert(pageView).values({
+        day, path, country: cf?.country ?? null, refererHost, createdAt: new Date(),
+      }).then(() => undefined).catch(() => undefined);
+      const waitUntil = getWaitUntil(context);
+      if (waitUntil) waitUntil(insert); else void insert;
+    } catch { /* never break page serving for analytics */ }
+  });
   registerMediaRoutes(app);
   registerSubscriptionRoutes(app);
   app.get("/.well-known/waffo-verify.txt", (context) => context.text("6baf128f86184539454c2d942e3f6616"));

@@ -73,6 +73,9 @@ const defaultSettings: SiteSettingRecord = {
   gaMeasurementId: null,
   cfAccountId: null,
   cfApiToken: null,
+  tgReportBotToken: null,
+  tgExpireBotToken: null,
+  tgChatId: null,
   createdAt: new Date(0),
   updatedAt: new Date(0),
 };

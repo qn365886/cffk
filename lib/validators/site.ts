@@ -78,6 +78,9 @@ export type SiteSettingsInput = {
   gaMeasurementId?: string | null;
   cfAccountId?: string | null;
   cfApiToken?: string | null;
+  tgReportBotToken?: string | null;
+  tgExpireBotToken?: string | null;
+  tgChatId?: string | null;
   timezone: string;
   translations?: ContentTranslations;
 };
@@ -114,6 +117,9 @@ export function validateSiteSettingsInput(input: SiteSettingsInput) {
     gaMeasurementId: optionalGaMeasurementId(input.gaMeasurementId),
     cfAccountId: optionalCfAccountId(input.cfAccountId),
     cfApiToken: optionalText(input.cfApiToken, "SITE_CF_API_TOKEN", 512),
+    tgReportBotToken: optionalText(input.tgReportBotToken, "SITE_TG_REPORT_BOT_TOKEN", 512),
+    tgExpireBotToken: optionalText(input.tgExpireBotToken, "SITE_TG_EXPIRE_BOT_TOKEN", 512),
+    tgChatId: optionalText(input.tgChatId, "SITE_TG_CHAT_ID", 64),
     timezone,
   };
 }
