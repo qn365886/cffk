@@ -188,8 +188,36 @@ export function clashProxyNames(yaml: string): string[] {
   return names;
 }
 
+
+/** Rename upstream-branded proxy groups to shop style, keeping function words. */
+export function suggestGroupName(name: string): string {
+  if (/自动|url-test|fallback|故障/i.test(name)) return "365shop · 自动选择";
+  if (/直连|direct/i.test(name)) return "365shop · 直连";
+  if (/拦截|reject|广告/i.test(name)) return "365shop · 拦截";
+  if (/智能|优选|选择|select/i.test(name)) return "365shop · 智能优选";
+  return "365shop · 节点组";
+}
+
 export function rewriteClashYaml(yaml: string, rename: RenameResolver): string {
   const lines = yaml.split(/\r?\n/);
+  const groupRename = new Map<string, string>();
+  {
+    let inGroups = false;
+    const used = new Set<string>();
+    for (const line of lines) {
+      if (/^proxy-groups:\s*$/.test(line)) { inGroups = true; continue; }
+      if (inGroups && /^\S/.test(line)) inGroups = false;
+      if (!inGroups) continue;
+      const m = line.match(/^\s*-\s*name:\s*(?:"([^"]*)"|'([^']*)'|(.+?))\s*$/);
+      if (!m) continue;
+      const name = (m[1] ?? m[2] ?? m[3] ?? "").trim();
+      if (!name || groupRename.has(name)) continue;
+      let display = suggestGroupName(name);
+      if (used.has(display)) { let i = 2; while (used.has(`${display} ${i}`)) i++; display = `${display} ${i}`; }
+      used.add(display);
+      groupRename.set(name, display);
+    }
+  }
   const out: string[] = [];
   let section: "proxies" | "groups" | "other" = "other";
   let block: string[] | null = null;
@@ -257,11 +285,17 @@ export function rewriteClashYaml(yaml: string, rename: RenameResolver): string {
     }
 
     if (section === "groups") {
+      const nameMatch = line.match(/^(\s*-\s*name:\s*)(?:"([^"]*)"|'([^']*)'|(.+?))\s*$/);
+      if (nameMatch) {
+        const gname = (nameMatch[2] ?? nameMatch[3] ?? nameMatch[4] ?? "").trim();
+        const gdisplay = groupRename.get(gname);
+        if (gdisplay) { out.push(`${nameMatch[1]}${JSON.stringify(gdisplay)}`); continue; }
+      }
       const match = line.match(LIST_ITEM_RE);
       if (match && !/:\s/.test(line)) {
         const name = unquote(match);
         if (parseInfoNode(name)) continue;
-        const display = rename(name);
+        const display = groupRename.get(name) ?? rename(name);
         if (display && display !== name) {
           out.push(`${match[1]}${JSON.stringify(display)}`);
           continue;
@@ -269,6 +303,14 @@ export function rewriteClashYaml(yaml: string, rename: RenameResolver): string {
       }
     }
 
+    if (section === "other" && /^\s*-\s/.test(line)) {
+      let replaced = line;
+      for (const [from, to] of groupRename) {
+        if (from !== to && replaced.includes(from)) replaced = replaced.split(from).join(to);
+      }
+      out.push(replaced);
+      continue;
+    }
     out.push(line);
   }
   flushBlock();
