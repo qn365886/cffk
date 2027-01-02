@@ -1,8 +1,8 @@
 <template>
   <footer>
     <div class="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-      <p class="whitespace-pre-wrap">{{ footerText }}</p>
-      <nav class="flex flex-wrap gap-x-4 gap-y-1">
+      <p class="whitespace-pre-wrap">© {{ currentYear }} 365shop</p>
+      <nav class="flex flex-wrap gap-x-6 gap-y-2 text-[15px]">
         <a href="/terms" class="hover:text-foreground hover:underline">服务条款</a>
         <a href="/privacy" class="hover:text-foreground hover:underline">隐私政策</a>
         <a href="/refund" class="hover:text-foreground hover:underline">退款政策</a>
@@ -52,7 +52,7 @@ type SupportContact = {
 const pageContext = usePageContext() as unknown as { site: Site };
 const site = pageContext.site;
 const { messages, locale } = useStorefrontPreferences();
-const footerText = computed(() => pickLocalizedText(site.footerText, locale.value));
+const currentYear = new Date().getFullYear();
 const supportContacts = computed<SupportContact[]>(() => pickLocalizedText(site.supportContact, locale.value)
   .split("\n")
   .map((line) => line.trim())

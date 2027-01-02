@@ -10,7 +10,6 @@
     <section class="mx-auto max-w-6xl px-4 pb-12 pt-24 sm:px-6 sm:pb-16 sm:pt-28">
       <div class="mb-6">
         <h1 class="text-2xl font-semibold">{{ messages.guestOrders.title }}</h1>
-        <p class="mt-1 text-sm text-muted-foreground">{{ messages.guestOrders.description }}</p>
       </div>
 
       <div class="grid items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">

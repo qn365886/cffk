@@ -7,17 +7,17 @@
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <article v-for="(plan, planIndex) in subscriptionPlans" :key="plan.slug" class="flex flex-col rounded-xl border bg-card p-5 shadow-sm transition-shadow hover:shadow-lg">
         <div class="flex items-start justify-between gap-2">
-          <h3 class="font-semibold leading-snug">{{ plan.name }}</h3>
+          <h3 class="min-h-12 font-semibold leading-snug">{{ plan.name }}</h3>
           <Badge v-if="plan.badge" variant="secondary" class="shrink-0">{{ plan.badge }}</Badge>
           <Badge v-else variant="outline" class="shrink-0 text-emerald-600">库存充足</Badge>
         </div>
         <div class="mt-5 text-center">
-          <span class="align-top text-lg font-medium">$</span>
+          <span class="align-top text-lg font-medium">US$</span>
           <span class="text-5xl font-bold tracking-tight">{{ plan.periods[selected[planIndex]].price.toFixed(2) }}</span>
           <span class="text-sm text-muted-foreground">{{ plan.periods[selected[planIndex]].suffix }}</span>
         </div>
-        <div class="mt-5 flex flex-wrap justify-center gap-1.5">
-          <a v-for="(period, periodIndex) in plan.periods" :key="period.label" :href="`/?p_${plan.slug}=${encodeURIComponent(period.label)}#plans`" class="cursor-pointer rounded-md border px-3 py-1.5 text-sm font-medium transition-colors" :class="selected[planIndex] === periodIndex ? 'border-primary bg-primary text-primary-foreground' : 'bg-background hover:bg-muted'" @click.prevent="selected[planIndex] = periodIndex" @mouseenter="selected[planIndex] = periodIndex" @focus="selected[planIndex] = periodIndex">{{ period.label }}</a>
+        <div class="mt-5 grid min-h-10 gap-1.5" :style="{ gridTemplateColumns: `repeat(${plan.periods.length}, minmax(0, 1fr))` }">
+          <a v-for="(period, periodIndex) in plan.periods" :key="period.label" :href="`/?p_${plan.slug}=${encodeURIComponent(period.label)}#plans`" class="cursor-pointer rounded-md border px-1 py-1.5 text-center text-sm font-medium transition-colors" :class="selected[planIndex] === periodIndex ? 'border-primary bg-primary text-primary-foreground' : 'bg-background hover:bg-muted'" @click.prevent="selected[planIndex] = periodIndex" @mouseenter="selected[planIndex] = periodIndex" @focus="selected[planIndex] = periodIndex">{{ period.label }}</a>
         </div>
         <ul class="mt-5 flex-1 space-y-2 text-sm leading-6 text-muted-foreground">
           <li>{{ plan.trafficLine }}</li>
