@@ -278,7 +278,7 @@ const messages = {
     paymentStatusLabel: "支付状态",
     deliveryStatusLabel: "开通状态",
     deliveryContents: "订阅链接",
-    pendingDelivery: "正在为您开通，预计 2 小时内完成。订阅链接将发送到您的邮箱，也可在订单查询中查看，请留意邮件与订单状态更新。",
+    pendingDelivery: "正在为您开通，预计 2 小时内完成。订阅链接将发送到您的邮箱（若未收到请检查垃圾邮件文件夹），也可在订单查询中查看链接与二维码。",
     openOrderLookup: "打开订单查询",
     refreshing: "查询中...",
     refresh: "刷新状态",
