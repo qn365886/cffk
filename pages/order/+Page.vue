@@ -112,7 +112,7 @@
 
               <div v-if="result.deliveries.length" class="min-w-0 border-t pt-6">
                 <p class="mb-3 font-medium">{{ messages.guestOrders.detail.deliveryContents }}</p>
-                <pre class="max-h-96 overflow-auto whitespace-pre-wrap break-all rounded-md border bg-muted/50 p-4 font-mono text-xs leading-6">{{ result.deliveries.join("\n") }}</pre>
+                <SubscriptionQr :text="result.deliveries.join('\n')" class="mb-3" /><pre class="max-h-96 overflow-auto whitespace-pre-wrap break-all rounded-md border bg-muted/50 p-4 font-mono text-xs leading-6">{{ result.deliveries.join("\n") }}</pre>
               </div>
               <Alert v-else-if="result.paymentStatus === 'PAID'">
                 <AlertTitle>{{ messages.guestOrders.detail.awaitingDeliveryTitle }}</AlertTitle>
@@ -176,6 +176,7 @@ import { usePageContext } from "vike-vue/usePageContext";
 import { z } from "zod";
 
 import PublicNav from "@/components/storefront/PublicNav.vue";
+import SubscriptionQr from "@/components/storefront/SubscriptionQr.vue";
 import OrderList from "@/components/storefront/OrderList.vue";
 import StorefrontBrand from "@/components/storefront/StorefrontBrand.vue";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
