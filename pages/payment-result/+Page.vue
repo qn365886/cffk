@@ -20,7 +20,7 @@
           <template v-if="order">
             <div class="flex items-center justify-between gap-4 rounded-md border p-4"><span>{{ messages.paymentResult.orderStatus }}</span><Badge :variant="statusVariant(order.status)">{{ statusLabel(order.status) }}</Badge></div>
             <div class="grid gap-3 border-y py-4"><div class="flex justify-between gap-4"><span class="text-muted-foreground">{{ messages.paymentResult.orderNumber }}</span><span class="font-mono text-xs">{{ order.orderNo }}</span></div><div v-if="order.skuName" class="flex justify-between gap-4"><span class="text-muted-foreground">{{ messages.paymentResult.sku }}</span><span>{{ order.skuName }}</span></div><div class="flex justify-between gap-4"><span class="text-muted-foreground">{{ messages.paymentResult.amount }}</span><span>{{ order.amount }}<CurrencyHint :currency="order.currency" /></span></div><div class="flex justify-between gap-4"><span class="text-muted-foreground">{{ messages.paymentResult.paymentStatusLabel }}</span><span>{{ paymentStatusLabel(order.paymentStatus) }}</span></div><div class="flex justify-between gap-4"><span class="text-muted-foreground">{{ messages.paymentResult.deliveryStatusLabel }}</span><span>{{ deliveryStatusLabel(order.deliveryStatus) }}</span></div></div>
-            <div v-if="order.deliveries.length"><p class="font-medium">{{ messages.paymentResult.deliveryContents }}</p><pre class="overflow-x-auto whitespace-pre-wrap rounded-md border bg-muted/50 p-3 font-mono text-xs leading-6">{{ order.deliveries.join("\n") }}</pre></div>
+            <div v-if="order.deliveries.length"><p class="font-medium">{{ messages.paymentResult.deliveryContents }}</p><SubscriptionQr :text="order.deliveries.join('\n')" class="mb-3" /><pre class="overflow-x-auto whitespace-pre-wrap rounded-md border bg-muted/50 p-3 font-mono text-xs leading-6">{{ order.deliveries.join("\n") }}</pre></div>
             <p v-else class="text-muted-foreground">{{ messages.paymentResult.pendingDelivery }}</p>
           </template>
         </CardContent>
@@ -39,6 +39,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useData } from "vike-vue/useData";
 import { usePageContext } from "vike-vue/usePageContext";
 import PublicNav from "@/components/storefront/PublicNav.vue";
+import SubscriptionQr from "@/components/storefront/SubscriptionQr.vue";
 import StorefrontBrand from "@/components/storefront/StorefrontBrand.vue";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";

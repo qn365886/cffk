@@ -1,6 +1,7 @@
 import type { Context, Hono } from "hono";
 import { createDrizzleDb } from "@/database/drizzle";
 import { fetchSubscriptionPayload, SubscriptionError, subscriptionUserinfoHeader } from "./service";
+import QRCode from "qrcode";
 
 type Bindings = Record<string, unknown> & { DB: D1Database };
 
@@ -20,6 +21,14 @@ const ERROR_MESSAGES: Record<string, string> = {
  * the unguessable token is the credential.
  */
 export function registerSubscriptionRoutes(app: Hono<{ Bindings: Bindings }>) {
+  app.get("/sub/:token/qr.png", async (context: Context<{ Bindings: Bindings }>) => {
+    const token = context.req.param("token") ?? "";
+    if (!/^[A-Za-z0-9_-]{20,128}$/.test(token)) return context.text("not found", 404);
+    const url = new URL(context.req.url);
+    const subUrl = `${url.origin}/sub/${token}`;
+    const png = await QRCode.toBuffer(subUrl, { width: 480, margin: 2 });
+    return context.body(png as unknown as ArrayBuffer, 200, { "content-type": "image/png", "cache-control": "private, max-age=86400" });
+  });
   app.get("/sub/:token", async (context: Context<{ Bindings: Bindings }>) => {
     const token = context.req.param("token") ?? "";
     if (!/^[A-Za-z0-9_-]{20,128}$/.test(token)) return context.text("订阅不存在，请检查链接是否完整。", 404);
