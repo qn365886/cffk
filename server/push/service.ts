@@ -229,6 +229,14 @@ export async function renderPushMessageTemplate(database: D1Database, input: Pic
   // 365shop: subscription-focused additions regardless of DB template wording.
   const sep = template.format === "html" ? "<br><br>" : "\n\n";
   if (input.scene === "DELIVERY_SUCCESS" && input.variables.deliveryItems) {
+    if (template.format !== "html") {
+      const link0 = String(input.variables.deliveryItems).match(/https:\/\/[^\s]+\/sub\/[A-Za-z0-9_-]+/)?.[0];
+      if (link0) {
+        const esc = content.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, "<br>");
+        return { title: renderPushTemplate(localized?.subject ?? template.subject, input.variables), format: "html" as const,
+          content: `<p><strong>您的订阅链接：</strong><br><a href="${link0}">${link0}</a></p><p>扫码导入：<br><img src="${link0}/qr.png" width="220" height="220" alt="订阅二维码"></p><hr>${esc}<p>导入教程：<a href="https://365886.xyz/download">https://365886.xyz/download</a><br>客服邮箱：qingnanhot@gmail.com</p>` };
+      }
+    }
     const link = String(input.variables.deliveryItems).match(/https:\/\/[^\s]+\/sub\/[A-Za-z0-9_-]+/)?.[0] ?? String(input.variables.deliveryItems);
     content = (template.format === "html"
       ? `<p><strong>您的订阅链接：</strong><br><a href="${link}">${link}</a></p><p>扫码导入：<br><img src="${link}/qr.png" width="220" height="220" alt="订阅二维码"></p>`
