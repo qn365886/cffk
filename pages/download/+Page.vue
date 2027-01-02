@@ -35,7 +35,7 @@
         </CardContent>
       </Card>
     </section>
-  </main>
+  <p class="mt-8 text-sm text-muted-foreground">导入遇到问题？<a href="https://t.me/vanyor365" target="_blank" rel="noopener" class="underline">Telegram 咨询 @vanyor365</a></p></main>
 </template>
 
 <script setup lang="ts">
