@@ -208,7 +208,7 @@ export function rewriteClashYaml(yaml: string, rename: RenameResolver): string {
       if (/^proxy-groups:\s*$/.test(line)) { inGroups = true; continue; }
       if (inGroups && /^\S/.test(line)) inGroups = false;
       if (!inGroups) continue;
-      const m = line.match(/^\s*-\s*name:\s*(?:"([^"]*)"|'([^']*)'|(.+?))\s*$/);
+      const m = line.match(/^\s*(?:-\s*)?name:\s*(?:"([^"]*)"|'([^']*)'|(.+?))\s*$/);
       if (!m) continue;
       const name = (m[1] ?? m[2] ?? m[3] ?? "").trim();
       if (!name || groupRename.has(name)) continue;
@@ -285,7 +285,7 @@ export function rewriteClashYaml(yaml: string, rename: RenameResolver): string {
     }
 
     if (section === "groups") {
-      const nameMatch = line.match(/^(\s*-\s*name:\s*)(?:"([^"]*)"|'([^']*)'|(.+?))\s*$/);
+      const nameMatch = line.match(/^(\s*(?:-\s*)?name:\s*)(?:"([^"]*)"|'([^']*)'|(.+?))\s*$/);
       if (nameMatch) {
         const gname = (nameMatch[2] ?? nameMatch[3] ?? nameMatch[4] ?? "").trim();
         const gdisplay = groupRename.get(gname);
