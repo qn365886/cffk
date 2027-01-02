@@ -106,9 +106,9 @@
                         :variant="selectedMethod === item.key ? 'default' : 'outline'"
                         class="h-auto min-h-10 justify-start whitespace-normal px-3 py-2 text-left text-sm leading-5"
                         :aria-pressed="selectedMethod === item.key"
-                        @click="selectedMethod = item.key" @mouseenter="selectedMethod = item.key"
+                        @click="selectedMethod = item.key"
                       >
-                        <span>{{ methodLabel(item) }}</span>
+                        <span class="flex items-center gap-2"><svg v-if="item.channel === 'card'" viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><svg v-else-if="item.channel === 'applepay'" viewBox="0 0 24 24" class="size-5 shrink-0" fill="currentColor"><path d="M17.05 12.54c-.03-2.89 2.36-4.27 2.47-4.34-1.35-1.97-3.44-2.24-4.18-2.27-1.78-.18-3.47 1.05-4.37 1.05-.9 0-2.29-1.02-3.77-1-1.94.03-3.72 1.13-4.72 2.86-2.01 3.49-.51 8.66 1.45 11.5.96 1.39 2.1 2.95 3.6 2.89 1.45-.06 2-.93 3.74-.93s2.24.93 3.77.9c1.56-.02 2.55-1.41 3.5-2.8 1.1-1.61 1.56-3.17 1.58-3.25-.03-.01-3.04-1.17-3.07-4.61ZM14.16 4.06c.8-.97 1.34-2.31 1.19-3.65-1.15.05-2.55.77-3.38 1.74-.74.86-1.39 2.23-1.22 3.55 1.29.1 2.6-.65 3.41-1.64Z"/></svg><svg v-else-if="item.channel === 'googlepay'" viewBox="0 0 24 24" class="size-5 shrink-0"><path fill="#4285F4" d="M12 11.2v3.9h5.5c-.24 1.32-1.73 3.87-5.5 3.87a6.6 6.6 0 1 1 0-13.2c1.66 0 3.16.68 4.24 1.8l2.94-2.94A11 11 0 1 0 12 23c6.35 0 10.56-4.46 10.56-10.74 0-.72-.08-1.41-.22-2.06H12Z"/></svg>{{ methodLabel(item) }}</span>
                       </Button>
                     </div>
                   </div>
