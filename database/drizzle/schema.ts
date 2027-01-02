@@ -115,6 +115,9 @@ export const siteSetting = sqliteTable("siteSetting", {
   gaMeasurementId: text("gaMeasurementId"),
   cfAccountId: text("cfAccountId"),
   cfApiToken: text("cfApiToken"),
+  tgReportBotToken: text("tgReportBotToken"),
+  tgExpireBotToken: text("tgExpireBotToken"),
+  tgChatId: text("tgChatId"),
   createdAt,
   updatedAt,
 });
@@ -760,6 +763,19 @@ export const subscriptionNodeName = sqliteTable(
   ],
 );
 
+export const pageView = sqliteTable(
+  "pageView",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    day: text("day").notNull(),
+    path: text("path").notNull(),
+    country: text("country"),
+    refererHost: text("refererHost"),
+    createdAt,
+  },
+  (table) => [index("pageView_day_idx").on(table.day)],
+);
+
 export const schema = {
   user,
   session,
@@ -798,5 +814,6 @@ export const schema = {
   s3Config,
   media,
   subscriptionEntitlement,
+  pageView,
   subscriptionNodeName,
 };

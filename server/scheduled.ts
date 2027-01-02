@@ -96,6 +96,20 @@ export async function runScheduledMaintenance(database: D1Database, runtime: Rec
     }
   }
 
+
+  if (now.getUTCHours() === 1 && now.getUTCMinutes() === 0) {
+    attemptedTasks += 1;
+    try {
+      const { sendDailyReport, sendExpiryReminder } = await import("./telegram-report");
+      await sendDailyReport(database, now);
+      await sendExpiryReminder(database, now);
+    } catch (cause) {
+      failedTasks += 1;
+      failures.push(`Telegram 日报/到期提醒: ${errorMessage(cause)}`);
+      reportUnexpectedServerError("scheduled-telegram-report", cause);
+    }
+  }
+
   attemptedTasks += 1;
   try {
     orderEvents = await processOrderEvents(database, runtime, now);

@@ -261,6 +261,37 @@
               </VeeField>
             </FieldSet>
 
+
+            <FieldSeparator />
+
+            <FieldSet class="gap-4">
+              <FieldLegend>Telegram 日报与到期提醒</FieldLegend>
+              <FieldDescription>日报机器人每天上海时间 09:00 发送昨日访问与订单汇总；到期提醒机器人在订阅到期前 3 天提醒。令牌只保存在服务器，留空保持不变。先给两个机器人各发一条 /start。</FieldDescription>
+              <div class="grid gap-4 md:grid-cols-2">
+                <VeeField v-slot="{ componentField, errors }" name="tgReportBotToken" :validate-on-input="true">
+                  <Field :data-invalid="errors.length > 0">
+                    <FieldLabel for="site-tg-report-token">日报机器人 Token</FieldLabel>
+                    <Input id="site-tg-report-token" type="password" v-bind="componentField" autocomplete="new-password" :placeholder="tgReportBotTokenConfigured ? `已配置（${tgReportBotTokenMasked}），留空保持不变` : '粘贴 @shop365886_report_bot 的 token'" :aria-invalid="errors.length > 0" />
+                    <FieldError v-if="errors.length" :errors="errors" />
+                  </Field>
+                </VeeField>
+                <VeeField v-slot="{ componentField, errors }" name="tgExpireBotToken" :validate-on-input="true">
+                  <Field :data-invalid="errors.length > 0">
+                    <FieldLabel for="site-tg-expire-token">到期提醒机器人 Token</FieldLabel>
+                    <Input id="site-tg-expire-token" type="password" v-bind="componentField" autocomplete="new-password" :placeholder="tgExpireBotTokenConfigured ? `已配置（${tgExpireBotTokenMasked}），留空保持不变` : '粘贴 @shop365886_expire_bot 的 token'" :aria-invalid="errors.length > 0" />
+                    <FieldError v-if="errors.length" :errors="errors" />
+                  </Field>
+                </VeeField>
+              </div>
+              <VeeField v-slot="{ componentField, errors }" name="tgChatId" :validate-on-input="true">
+                <Field :data-invalid="errors.length > 0">
+                  <FieldLabel for="site-tg-chat-id">Telegram Chat ID</FieldLabel>
+                  <Input id="site-tg-chat-id" v-bind="componentField" placeholder="你的数字 ID（@userinfobot 查询）" autocomplete="off" :aria-invalid="errors.length > 0" />
+                  <FieldError v-if="errors.length" :errors="errors" />
+                </Field>
+              </VeeField>
+            </FieldSet>
+
             <FieldSeparator />
 
             <FieldSet class="gap-4">
@@ -436,6 +467,9 @@ const formSchema = toTypedSchema(z.object({
   gaMeasurementId: z.string().trim().max(64).refine((value) => !value || /^G-[A-Za-z0-9]{4,32}$/.test(value), "GA 测量 ID 格式应为 G- 开头。"),
   cfAccountId: z.string().trim().max(64).refine((value) => !value || /^[A-Za-z0-9_-]+$/.test(value), "Cloudflare 账户 ID 格式不正确。"),
   cfApiToken: z.string().trim().max(512, "令牌不能超过 512 个字符。"),
+  tgReportBotToken: z.string().trim().max(512),
+  tgExpireBotToken: z.string().trim().max(512),
+  tgChatId: z.string().trim().max(64).refine((v) => !v || /^-?\d+$/.test(v), "Chat ID 应为数字。"),
 }));
 
 type FormValues = {
@@ -458,6 +492,9 @@ type FormValues = {
   gaMeasurementId: string;
   cfAccountId: string;
   cfApiToken: string;
+  tgReportBotToken: string;
+  tgExpireBotToken: string;
+  tgChatId: string;
   timezone: string;
 };
 
@@ -504,6 +541,9 @@ const initialValues: FormValues = {
   gaMeasurementId: "",
   cfAccountId: "",
   cfApiToken: "",
+  tgReportBotToken: "",
+  tgExpireBotToken: "",
+  tgChatId: "",
   timezone: "Asia/Shanghai",
 };
 
@@ -525,11 +565,19 @@ const noticePopupModeDescription = computed(() => {
 function setNoticePopupMode(value: unknown) {
   if (value === "off" || value === "once" || value === "always") noticePopupMode.value = value;
 }
+const tgReportBotTokenConfigured = ref(false);
+const tgReportBotTokenMasked = ref("");
+const tgExpireBotTokenConfigured = ref(false);
+const tgExpireBotTokenMasked = ref("");
 const cfApiTokenConfigured = ref(false);
 const cfApiTokenMasked = ref("");
 function syncCfTokenState(settings: Awaited<ReturnType<typeof onGetSiteSettings>>) {
   cfApiTokenConfigured.value = settings.cfApiTokenConfigured === true;
   cfApiTokenMasked.value = settings.cfApiTokenMasked ?? "";
+  tgReportBotTokenConfigured.value = settings.tgReportBotTokenConfigured === true;
+  tgReportBotTokenMasked.value = settings.tgReportBotTokenMasked ?? "";
+  tgExpireBotTokenConfigured.value = settings.tgExpireBotTokenConfigured === true;
+  tgExpireBotTokenMasked.value = settings.tgExpireBotTokenMasked ?? "";
 }
 const loading = ref(false);
 const error = ref<string | null>(null);
@@ -646,6 +694,9 @@ function toFormValues(settings: Awaited<ReturnType<typeof onGetSiteSettings>>): 
     gaMeasurementId: settings.gaMeasurementId ?? "",
     cfAccountId: settings.cfAccountId ?? "",
     cfApiToken: "",
+    tgReportBotToken: "",
+    tgExpireBotToken: "",
+    tgChatId: settings.tgChatId ?? "",
     timezone,
   };
 }
