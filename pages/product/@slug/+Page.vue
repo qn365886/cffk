@@ -108,7 +108,7 @@
                         :aria-pressed="selectedMethod === item.key"
                         @click="selectedMethod = item.key"
                       >
-                        {{ methodLabel(item) }}
+                        <span>{{ methodLabel(item) }}<span v-if="item.name.includes('Waffo')" class="block text-xs font-normal opacity-80">银行卡 / Apple Pay / Google Pay</span></span>
                       </Button>
                     </div>
                   </div>
@@ -119,6 +119,11 @@
                       <Button type="button" variant="outline" :disabled="isWholesaleApplied || discountApplying || !discountCode.trim()" @click="onApplyDiscount">{{ discountApplying ? messages.productCheckout.applyingDiscount : messages.productCheckout.applyDiscount }}</Button>
                     </div>
                     <p v-if="isWholesaleApplied" class="text-xs font-normal text-muted-foreground">{{ messages.productCheckout.wholesaleNoDiscountStack }}</p>
+                  </div>
+                  <div class="grid gap-1 rounded-md border bg-muted/30 p-3 text-sm">
+                    <div class="flex justify-between gap-4"><span class="text-muted-foreground">套餐</span><span>{{ productName }} · {{ skuName(selectedSku) }}</span></div>
+                    <div class="flex justify-between gap-4 border-t pt-2 font-medium"><span>应付</span><span class="tabular-nums">{{ subtotalText }}<CurrencyHint /></span></div>
+                    <p class="text-xs text-muted-foreground">付款后 2 小时内开通，订阅链接发送到邮箱。</p>
                   </div>
                   <div v-if="discountPreview" class="grid gap-1 rounded-md border bg-muted/30 p-3 text-sm"><div class="flex justify-between gap-4"><span class="text-muted-foreground">{{ messages.productCheckout.originalAmount }}</span><span>{{ discountPreview.originalAmount }}</span></div><div class="flex justify-between gap-4"><span class="text-muted-foreground">{{ t(messages.productCheckout.appliedDiscount, { code: discountPreview.code }) }}</span><span class="text-destructive">-{{ discountPreview.discountAmount }}</span></div><div class="flex justify-between gap-4 border-t pt-2 font-medium"><span>{{ messages.productCheckout.amountDue }}</span><span>{{ discountPreview.finalAmount }}<CurrencyHint /></span></div></div>
                   <div v-else-if="isWholesaleApplied || safeQuantity > 1" class="grid gap-1 rounded-md border bg-muted/30 p-3 text-sm"><div class="flex justify-between gap-4"><span class="text-muted-foreground">{{ messages.productCheckout.unitPriceLabel }}</span><span class="tabular-nums">{{ activeUnitPriceText }}</span></div><div class="flex justify-between gap-4 border-t pt-2 font-medium"><span>{{ messages.productCheckout.amountDue }}</span><span class="tabular-nums">{{ subtotalText }}<CurrencyHint /></span></div></div>

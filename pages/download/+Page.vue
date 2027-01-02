@@ -13,7 +13,7 @@
       </div>
       <div class="grid gap-4 sm:grid-cols-2">
         <Card v-for="group in groups" :key="group.platform">
-          <CardHeader><CardTitle class="text-base">{{ group.platform }}</CardTitle></CardHeader>
+          <CardHeader><CardTitle class="text-base">{{ group.platform }}</CardTitle><p class="text-sm text-muted-foreground">{{ group.guide }}</p></CardHeader>
           <CardContent class="grid gap-3">
             <div v-for="client in group.clients" :key="client.name" class="flex items-center justify-between gap-3 rounded-md border p-3">
               <div>
@@ -45,18 +45,18 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const groups = [
-  { platform: "Windows", clients: [
+  { platform: "Windows", guide: "新手推荐 Clash Verge，下载后导入订阅链接即可。", clients: [
     { name: "Clash Verge", note: "推荐，界面友好", url: "https://github.com/clash-verge-rev/clash-verge-rev/releases" },
     { name: "v2rayN", note: "经典客户端", url: "https://github.com/2dust/v2rayN/releases" },
   ] },
-  { platform: "Android 安卓", clients: [
+  { platform: "Android 安卓", guide: "新手推荐 Clash Meta，下载后导入订阅链接即可。", clients: [
     { name: "Clash Meta", note: "推荐", url: "https://github.com/MetaCubeX/ClashMetaForAndroid/releases" },
     { name: "v2rayNG", note: "经典客户端", url: "https://github.com/2dust/v2rayNG/releases" },
   ] },
-  { platform: "macOS", clients: [
+  { platform: "macOS", guide: "推荐 Clash Verge，Intel 与 Apple 芯片都支持。", clients: [
     { name: "Clash Verge", note: "推荐，支持 Apple 芯片与 Intel", url: "https://github.com/clash-verge-rev/clash-verge-rev/releases" },
   ] },
-  { platform: "iPhone / iPad", clients: [
+  { platform: "iPhone / iPad", guide: "需要美区 Apple ID 下载；免费选 Hiddify，付费选 Shadowrocket 小火箭。", clients: [
     { name: "Shadowrocket 小火箭", note: "美区 App Store 付费应用", url: "https://apps.apple.com/us/app/shadowrocket/id932747118" },
     { name: "Hiddify", note: "免费，美区 App Store", url: "https://apps.apple.com/us/app/hiddify-proxy-vpn/id6596777532" },
   ] },

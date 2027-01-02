@@ -225,9 +225,26 @@ export async function renderPushMessageTemplate(database: D1Database, input: Pic
   if (!templateRecord) throw new Error("EMAIL_TEMPLATE_NOT_AVAILABLE");
   const template = parseEmailTemplateConfig(templateRecord.templateJson);
   const localized = input.locale && input.locale !== defaultStorefrontLocale ? template.translations?.[input.locale] : undefined;
+  let content = renderPushTemplate(localized?.body ?? template.body, input.variables, template.format);
+  // 365shop: subscription-focused additions regardless of DB template wording.
+  const sep = template.format === "html" ? "<br><br>" : "\n\n";
+  if (input.scene === "DELIVERY_SUCCESS" && input.variables.deliveryItems) {
+    const link = String(input.variables.deliveryItems);
+    content = (template.format === "html"
+      ? `<p><strong>您的订阅链接：</strong><br><a href="${link}">${link}</a></p>`
+      : `您的订阅链接：\n${link}`) + sep + content
+      + sep + (template.format === "html"
+        ? `<p>导入教程：<a href="https://365886.xyz/download">https://365886.xyz/download</a><br>客服邮箱：qingnanhot@gmail.com</p>`
+        : "导入教程：https://365886.xyz/download\n客服邮箱：qingnanhot@gmail.com");
+  }
+  if (input.scene === "ORDER_PAID") {
+    content += sep + (template.format === "html"
+      ? "<p>付款后 2 小时内开通，订阅链接会发送到您的邮箱。</p>"
+      : "付款后 2 小时内开通，订阅链接会发送到您的邮箱。");
+  }
   return {
     title: renderPushTemplate(localized?.subject ?? template.subject, input.variables),
-    content: renderPushTemplate(localized?.body ?? template.body, input.variables, template.format),
+    content,
     format: template.format,
   };
 }
