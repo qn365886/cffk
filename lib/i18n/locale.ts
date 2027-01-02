@@ -3,8 +3,8 @@ export const storefrontLocales = ["zh-CN", "zh-TW", "en-US"] as const;
 export type StorefrontLocale = (typeof storefrontLocales)[number];
 
 export const defaultStorefrontLocale: StorefrontLocale = "zh-CN";
-export const storefrontLocaleCookie = "storefront-locale";
-export const legacyLocaleStorageKey = "storefront-locale";
+export const storefrontLocaleCookie = "storefront-locale-v2";
+export const legacyLocaleStorageKey = "storefront-locale-v2";
 
 export function isStorefrontLocale(value: string | null | undefined): value is StorefrontLocale {
   return value === "zh-CN" || value === "zh-TW" || value === "en-US";
