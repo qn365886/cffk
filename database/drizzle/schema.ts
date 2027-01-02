@@ -112,6 +112,9 @@ export const siteSetting = sqliteTable("siteSetting", {
   currency: text("currency").notNull().default("CNY"),
   exchangeRate: real("exchangeRate").notNull().default(1),
   currencyUpdatedAt: integer("currencyUpdatedAt", { mode: "timestamp_ms" }),
+  gaMeasurementId: text("gaMeasurementId"),
+  cfAccountId: text("cfAccountId"),
+  cfApiToken: text("cfApiToken"),
   createdAt,
   updatedAt,
 });
