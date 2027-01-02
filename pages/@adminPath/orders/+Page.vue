@@ -369,7 +369,7 @@ async function submitSubscriptionDelivery(force: boolean) {
   try {
     const result = await runTelefunc(() => onDeliverSubscription({ orderId: subscriptionOrderId.value!, upstreamUrl: subscriptionForm.upstreamUrl.trim(), durationDays: Number(subscriptionForm.durationDays) > 0 ? Number(subscriptionForm.durationDays) : null, trafficQuotaGB: Number(subscriptionForm.trafficQuotaGB) > 0 ? Number(subscriptionForm.trafficQuotaGB) : null, trafficReset: subscriptionForm.trafficReset, force }), { notifyError: false });
     if (!result.delivered) {
-      const labels: Record<string, string> = { UPSTREAM_EXPIRES_BEFORE_PLAN: "上游到期时间短于所售时长", UPSTREAM_TRAFFIC_BELOW_PLAN: "上游剩余流量低于所售流量" };
+      const labels: Record<string, string> = { UPSTREAM_EXPIRES_BEFORE_PLAN: "上游到期时间短于所售时长", UPSTREAM_TRAFFIC_BELOW_PLAN: "上游剩余流量低于所售流量", UPSTREAM_ALREADY_DELIVERED: "该上游链接已交付过其他订单（重复使用）" };
       subscriptionWarnings.value = result.warnings.map((code) => labels[code] ?? code);
       return;
     }
