@@ -314,7 +314,34 @@ export function rewriteClashYaml(yaml: string, rename: RenameResolver): string {
     out.push(line);
   }
   flushBlock();
-  return out.join("\n");
+  const joined = out.join("\n");
+  return injectAiGroup(joined, clashProxyNames(joined));
+}
+
+
+const AI_REGIONS = ["美国", "日本", "新加坡", "台湾", "韩国", "英国", "德国", "法国", "加拿大", "澳大利亚"];
+const AI_DOMAINS = ["gemini.google.com", "aistudio.google.com", "generativelanguage.googleapis.com", "claude.ai", "anthropic.com", "chatgpt.com", "openai.com", "antigravity.google"];
+
+/** Insert an AI-preferred url-test group + AI domain rules into rewritten YAML. */
+export function injectAiGroup(yaml: string, displayNames: string[]): string {
+  const aiNodes = displayNames.filter((n) => AI_REGIONS.some((r) => n.includes(r)));
+  if (!aiNodes.length || !/^proxy-groups:\s*$/m.test(yaml)) return yaml;
+  const group = [
+    "  -",
+    '    name: "365shop · AI 优选"',
+    "    type: url-test",
+    "    url: https://www.gstatic.com/generate_204",
+    "    interval: 300",
+    "    tolerance: 50",
+    "    proxies:",
+    ...aiNodes.map((n) => `      - ${JSON.stringify(n)}`),
+  ].join("\n");
+  let out = yaml.replace(/^proxy-groups:\s*$/m, `proxy-groups:\n${group}`);
+  if (/^rules:\s*$/m.test(out)) {
+    const rules = AI_DOMAINS.map((d) => `  - DOMAIN-SUFFIX,${d},365shop · AI 优选`).join("\n");
+    out = out.replace(/^rules:\s*$/m, `rules:\n${rules}`);
+  }
+  return out;
 }
 
 export function isClashYaml(text: string): boolean {
