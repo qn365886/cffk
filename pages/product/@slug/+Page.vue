@@ -278,9 +278,10 @@ const methods = computed<PaymentMethod[]>(() => data.paymentProviders.flatMap((p
   return provider.channels.length ? provider.channels.map((channel) => ({ key: `${provider.id}:${channel}`, paymentProviderId: provider.id, channel, name, multiChannel })) : [{ key: `${provider.id}:`, paymentProviderId: provider.id, name, multiChannel }];
 }));
 function methodLabel(item: PaymentMethod) {
-  if (item.channel === "card") return "银行卡";
-  if (item.channel === "applepay") return "Apple Pay";
-  if (item.channel === "googlepay") return "Google Pay";
+  const testPrefix = /测试|test/i.test(item.name) ? "测试·" : "";
+  if (item.channel === "card") return testPrefix + "银行卡";
+  if (item.channel === "applepay") return testPrefix + "Apple Pay";
+  if (item.channel === "googlepay") return testPrefix + "Google Pay";
   if (!item.channel || !item.multiChannel) return item.name;
   const channel = channelLabel(item.channel);
   return locale.value === "en-US" ? `${item.name} (${channel})` : `${item.name}（${channel}）`;
