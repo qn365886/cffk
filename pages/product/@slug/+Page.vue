@@ -61,7 +61,7 @@
                   <div v-if="data.skus.length > 1" class="grid gap-2 text-sm font-medium">
                     <span>{{ messages.productCheckout.selectSku }}</span>
                     <div class="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" :aria-label="messages.productCheckout.selectSku">
-                      <Button v-for="sku in data.skus" :key="sku.id" :variant="String(sku.id) === selectedSkuId ? 'default' : 'outline'" class="h-auto min-h-10 justify-start whitespace-normal px-3 py-2 text-left text-sm leading-5" :aria-pressed="String(sku.id) === selectedSkuId" as-child><a :href="`?${directCheckout ? 'direct=1&' : ''}sku=${encodeURIComponent(skuName(sku))}`" @click.prevent="selectedSkuId = String(sku.id)" @mouseenter="selectedSkuId = String(sku.id)" @focus="selectedSkuId = String(sku.id)">{{ skuName(sku) }} · {{ sku.price }}</a></Button>
+                      <Button v-for="sku in data.skus" :key="sku.id" type="button" :variant="String(sku.id) === selectedSkuId ? 'default' : 'outline'" class="h-auto min-h-10 justify-start whitespace-normal px-3 py-2 text-left text-sm leading-5" :aria-pressed="String(sku.id) === selectedSkuId" @click="selectedSkuId = String(sku.id)" @mouseenter="selectedSkuId = String(sku.id)">{{ skuName(sku) }} · {{ sku.price }}</Button>
                     </div>
                   </div>
                   <p v-if="!methods.length" class="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{{ messages.productCheckout.noAvailablePaymentChannel }}</p>
