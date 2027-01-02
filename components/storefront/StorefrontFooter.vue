@@ -8,6 +8,7 @@
         <a href="/refund" class="hover:text-foreground hover:underline">退款政策</a>
         <a href="/aup" class="hover:text-foreground hover:underline">可接受使用政策</a>
         <a href="mailto:qingnanhot@gmail.com" class="hover:text-foreground hover:underline">客服邮箱</a>
+        <a href="https://t.me/vanyor365" target="_blank" rel="noopener" class="hover:text-foreground hover:underline">Telegram 咨询</a>
       </nav>
       <DropdownMenu v-if="supportContacts.length > 1">
         <DropdownMenuTrigger as-child>
