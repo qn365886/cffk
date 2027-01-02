@@ -101,7 +101,8 @@ export async function runScheduledMaintenance(database: D1Database, runtime: Rec
     attemptedTasks += 1;
     try {
       const { sendDailyReport, sendExpiryReminder } = await import("./telegram-report");
-      await sendDailyReport(database, now);
+      // 日报按用户要求停发（2027-01-02），需要时手动查询
+        // await sendDailyReport(database, now);
       await sendExpiryReminder(database, now);
     } catch (cause) {
       failedTasks += 1;
