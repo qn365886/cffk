@@ -166,7 +166,7 @@ export function createWaffoAdapter(config: WaffoConfig): PaymentAdapter {
         orderMerchantExternalId: input.orderNo,
         successUrl: input.returnUrl,
         language: "zh-Hans",
-        includePaymentMethods: ["card", "applepay", "googlepay"],
+        includePaymentMethods: input.channel && ["card", "applepay", "googlepay"].includes(input.channel) ? [input.channel] : ["card", "applepay", "googlepay"],
         metadata: { orderNo: input.orderNo, productSkuId: String(input.productSkuId), quantity: String(quantity) },
       };
       if (input.buyerEmail && input.buyerEmail.length <= 64) body.buyerEmail = input.buyerEmail;
