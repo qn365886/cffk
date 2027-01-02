@@ -85,6 +85,13 @@
       "when": 1798786023361,
       "tag": "0011_site_display_toggles",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798857556137,
+      "tag": "0012_analytics_quota_settings",
+      "breakpoints": true
     }
   ]
 }
