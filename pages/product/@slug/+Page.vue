@@ -106,9 +106,9 @@
                         :variant="selectedMethod === item.key ? 'default' : 'outline'"
                         class="h-auto min-h-10 justify-start whitespace-normal px-3 py-2 text-left text-sm leading-5"
                         :aria-pressed="selectedMethod === item.key"
-                        @click="selectedMethod = item.key"
+                        @click="selectedMethod = item.key" @mouseenter="selectedMethod = item.key"
                       >
-                        <span>{{ methodLabel(item) }}<span v-if="item.name.includes('Waffo')" class="block text-xs font-normal opacity-80">银行卡 / Apple Pay / Google Pay</span></span>
+                        <span>{{ methodLabel(item) }}</span>
                       </Button>
                     </div>
                   </div>
@@ -278,6 +278,9 @@ const methods = computed<PaymentMethod[]>(() => data.paymentProviders.flatMap((p
   return provider.channels.length ? provider.channels.map((channel) => ({ key: `${provider.id}:${channel}`, paymentProviderId: provider.id, channel, name, multiChannel })) : [{ key: `${provider.id}:`, paymentProviderId: provider.id, name, multiChannel }];
 }));
 function methodLabel(item: PaymentMethod) {
+  if (item.channel === "card") return "银行卡";
+  if (item.channel === "applepay") return "Apple Pay";
+  if (item.channel === "googlepay") return "Google Pay";
   if (!item.channel || !item.multiChannel) return item.name;
   const channel = channelLabel(item.channel);
   return locale.value === "en-US" ? `${item.name} (${channel})` : `${item.name}（${channel}）`;

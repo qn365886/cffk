@@ -14,7 +14,7 @@ import {
 } from "@/lib/config-schemas";
 
 export type PaymentProviderKind = "ALIPAY" | "EPAY" | "BEPUSDT" | "STRIPE" | "HASHPAY" | "PERPAY" | "WAFFO";
-export type PaymentChannel = "web" | "wap" | "face_to_face" | "alipay" | "wxpay" | "qqpay";
+export type PaymentChannel = "web" | "wap" | "face_to_face" | "alipay" | "wxpay" | "qqpay" | "card" | "applepay" | "googlepay";
 
 
 export type ProviderDefinition = {
@@ -144,7 +144,7 @@ export const paymentProviderDefinitions: Record<PaymentProviderKind, ProviderDef
     ],
     defaults: { schemaVersion: 1, environment: "prod", merchantId: "", privateKey: "", webhookPublicKey: "", productMap: "{}", notifyUrl: "", returnUrl: "" },
     parseConfig: parseWaffoConfig,
-    getChannels: () => [],
+    getChannels: () => ["card", "applepay", "googlepay"],
     createAdapter: (config) => createProviderAdapter("WAFFO", config),
     // Card / Apple Pay / Google Pay cannot charge CNY-priced orders on Waffo.
     supportedCurrencies: ["USD"],
