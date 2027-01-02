@@ -24,6 +24,7 @@ export type PublicSiteSettings = {
   currency: CurrencyCode;
   showSoldCount: boolean;
   showStockCount: boolean;
+  gaMeasurementId: string | null;
 };
 
 export type SiteCustomCode = {
@@ -69,6 +70,9 @@ const defaultSettings: SiteSettingRecord = {
   currency: BASE_CURRENCY,
   exchangeRate: 1,
   currencyUpdatedAt: null,
+  gaMeasurementId: null,
+  cfAccountId: null,
+  cfApiToken: null,
   createdAt: new Date(0),
   updatedAt: new Date(0),
 };
@@ -122,6 +126,7 @@ export function toPublicSiteSettings(record: SiteSettingRecord): PublicSiteSetti
     currency: isCurrencyCode(record.currency) ? record.currency : BASE_CURRENCY,
     showSoldCount: record.showSoldCount === true,
     showStockCount: record.showStockCount === true,
+    gaMeasurementId: record.gaMeasurementId && /^G-[A-Z0-9]{4,32}$/.test(record.gaMeasurementId) ? record.gaMeasurementId : null,
   };
 }
 

@@ -3,6 +3,10 @@
   <link rel="apple-touch-icon" :href="iconUrl" />
   <link v-if="seo.canonicalUrl" rel="canonical" :href="seo.canonicalUrl" />
   <meta v-if="seo.robots" name="robots" :content="seo.robots" />
+  <template v-if="gaMeasurementId && !isPrivatePage">
+    <script async :src="`https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`"></script>
+    <script v-html="gaInlineScript"></script>
+  </template>
   <template v-if="!seo.robots">
     <meta property="og:type" :content="seo.ogType" />
     <meta property="og:title" :content="seo.title" />
@@ -24,7 +28,7 @@ import defaultLogoUrl from "@/assets/logo.svg?url";
 import { seoTextFor } from "@/lib/i18n/seo";
 import { pickLocalizedText, resolveLocale, type LocalizedNullableText, type LocalizedText } from "@/lib/i18n/localized-text";
 
-type Site = { name?: string; subtitle?: LocalizedNullableText | null; siteUrl?: string | null; logo?: string | null; logoIcon?: string | null };
+type Site = { name?: string; subtitle?: LocalizedNullableText | null; siteUrl?: string | null; logo?: string | null; logoIcon?: string | null; gaMeasurementId?: string | null };
 type ProductData = { name?: LocalizedText; subtitle?: LocalizedNullableText | null; description?: LocalizedNullableText | null; coverImage?: string | null };
 type SeoPageContext = { site?: Site; data?: ProductData; urlPathname?: string; locale?: string; routeParams?: { adminPath?: string }; urlParsed?: { origin?: string } };
 
@@ -33,6 +37,13 @@ const isPrivatePage = computed(() => {
   const pathname = pageContext.urlPathname || "/";
   return Boolean(pageContext.routeParams?.adminPath) || pathname === "/setup" || pathname === "/order" || pathname === "/checkout" || pathname === "/payment-result" || pathname.startsWith("/_error");
 });
+const gaMeasurementId = computed(() => {
+  const id = pageContext.site?.gaMeasurementId?.trim() ?? "";
+  return /^G-[A-Z0-9]{4,32}$/.test(id) ? id : null;
+});
+const gaInlineScript = computed(() => gaMeasurementId.value
+  ? `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaMeasurementId.value}');`
+  : "");
 const siteUrl = computed(() => normalizeOrigin(pageContext.site?.siteUrl) || normalizeOrigin(pageContext.urlParsed?.origin));
 const iconUrl = computed(() => pageContext.site?.logoIcon || pageContext.site?.logo || defaultLogoUrl);
 const seo = computed(() => {

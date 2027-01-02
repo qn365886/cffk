@@ -24,6 +24,7 @@ export async function onBeforeRender(pageContext: PageContextServer) {
           footerText: buildLocalizedText(DEFAULT_FOOTER_TEXT, {}, "footerText"),
           orderNotice: buildLocalizedOptionalText(null, {}, "orderNotice"),
           currency: "CNY",
+          gaMeasurementId: null,
         },
         locale,
       },

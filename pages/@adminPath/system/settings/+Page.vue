@@ -231,6 +231,39 @@
             <FieldSeparator />
 
             <FieldSet class="gap-4">
+              <FieldLegend>统计与额度</FieldLegend>
+              <FieldDescription>Google Analytics 测量 ID 填好后自动注入前台页面；Cloudflare 账户 ID 与只读 API 令牌用于后台「额度用量」页查看免费额度，令牌只保存在服务器，不会出现在前台。</FieldDescription>
+              <div class="grid gap-4 md:grid-cols-2">
+                <VeeField v-slot="{ componentField, errors }" name="gaMeasurementId" :validate-on-input="true">
+                  <Field :data-invalid="errors.length > 0">
+                    <FieldLabel for="site-ga-id">GA 测量 ID</FieldLabel>
+                    <Input id="site-ga-id" v-bind="componentField" placeholder="G-XXXXXXXXXX" autocomplete="off" :aria-invalid="errors.length > 0" />
+                    <FieldDescription>Google Analytics 4 的测量 ID，留空则不加载统计。</FieldDescription>
+                    <FieldError v-if="errors.length" :errors="errors" />
+                  </Field>
+                </VeeField>
+                <VeeField v-slot="{ componentField, errors }" name="cfAccountId" :validate-on-input="true">
+                  <Field :data-invalid="errors.length > 0">
+                    <FieldLabel for="site-cf-account-id">Cloudflare 账户 ID</FieldLabel>
+                    <Input id="site-cf-account-id" v-bind="componentField" placeholder="32 位账户 ID" autocomplete="off" :aria-invalid="errors.length > 0" />
+                    <FieldDescription>Cloudflare 后台右侧栏或账户设置里可见。</FieldDescription>
+                    <FieldError v-if="errors.length" :errors="errors" />
+                  </Field>
+                </VeeField>
+              </div>
+              <VeeField v-slot="{ componentField, errors }" name="cfApiToken" :validate-on-input="true">
+                <Field :data-invalid="errors.length > 0">
+                  <FieldLabel for="site-cf-api-token">Cloudflare 只读 API 令牌</FieldLabel>
+                  <Input id="site-cf-api-token" type="password" v-bind="componentField" autocomplete="new-password" :placeholder="cfApiTokenConfigured ? `已配置（${cfApiTokenMasked}），留空保持不变` : '粘贴只读令牌（Account Analytics: Read）'" :aria-invalid="errors.length > 0" />
+                  <FieldDescription>在 Cloudflare 创建自定义令牌，只给 Account → Account Analytics → Read 权限。留空保持不变。</FieldDescription>
+                  <FieldError v-if="errors.length" :errors="errors" />
+                </Field>
+              </VeeField>
+            </FieldSet>
+
+            <FieldSeparator />
+
+            <FieldSet class="gap-4">
               <FieldLegend>注册设置</FieldLegend>
               <VeeField v-slot="{ componentField }" name="registrationEnabled">
                 <Field orientation="horizontal">
@@ -400,6 +433,9 @@ const formSchema = toTypedSchema(z.object({
   registrationEnabled: z.boolean(),
   showSoldCount: z.boolean(),
   showStockCount: z.boolean(),
+  gaMeasurementId: z.string().trim().max(64).refine((value) => !value || /^G-[A-Za-z0-9]{4,32}$/.test(value), "GA 测量 ID 格式应为 G- 开头。"),
+  cfAccountId: z.string().trim().max(64).refine((value) => !value || /^[A-Za-z0-9_-]+$/.test(value), "Cloudflare 账户 ID 格式不正确。"),
+  cfApiToken: z.string().trim().max(512, "令牌不能超过 512 个字符。"),
 }));
 
 type FormValues = {
@@ -419,6 +455,9 @@ type FormValues = {
   registrationEnabled: boolean;
   showSoldCount: boolean;
   showStockCount: boolean;
+  gaMeasurementId: string;
+  cfAccountId: string;
+  cfApiToken: string;
   timezone: string;
 };
 
@@ -462,6 +501,9 @@ const initialValues: FormValues = {
   registrationEnabled: false,
   showSoldCount: false,
   showStockCount: false,
+  gaMeasurementId: "",
+  cfAccountId: "",
+  cfApiToken: "",
   timezone: "Asia/Shanghai",
 };
 
@@ -482,6 +524,12 @@ const noticePopupModeDescription = computed(() => {
 });
 function setNoticePopupMode(value: unknown) {
   if (value === "off" || value === "once" || value === "always") noticePopupMode.value = value;
+}
+const cfApiTokenConfigured = ref(false);
+const cfApiTokenMasked = ref("");
+function syncCfTokenState(settings: Awaited<ReturnType<typeof onGetSiteSettings>>) {
+  cfApiTokenConfigured.value = settings.cfApiTokenConfigured === true;
+  cfApiTokenMasked.value = settings.cfApiTokenMasked ?? "";
 }
 const loading = ref(false);
 const error = ref<string | null>(null);
@@ -595,6 +643,9 @@ function toFormValues(settings: Awaited<ReturnType<typeof onGetSiteSettings>>): 
     registrationEnabled: settings.registrationEnabled === true,
     showSoldCount: settings.showSoldCount === true,
     showStockCount: settings.showStockCount === true,
+    gaMeasurementId: settings.gaMeasurementId ?? "",
+    cfAccountId: settings.cfAccountId ?? "",
+    cfApiToken: "",
     timezone,
   };
 }
@@ -621,6 +672,7 @@ async function loadSettings() {
     resetForm({ values: toFormValues(settings) });
     syncTranslations(settings);
     syncCurrency(settings);
+    syncCfTokenState(settings);
   } catch (cause) {
     error.value = userErrorMessage(cause);
   } finally {
@@ -636,6 +688,7 @@ const saveSettings = handleSubmit(async (values) => {
     resetForm({ values: toFormValues(settings) });
     syncTranslations(settings);
     syncCurrency(settings);
+    syncCfTokenState(settings);
   } catch {
     // runTelefunc 已显示脱敏后的错误提示。
   } finally {

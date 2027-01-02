@@ -10,11 +10,16 @@ import { isValidEmailProviderConfig } from "@/server/push/provider-definitions";
 import { requireAdmin } from "@/server/telefunc-context";
 import { getSiteSettings, invalidateSiteSettings } from "./public-settings";
 
+function maskCfApiToken(token: string | null | undefined) {
+  if (!token) return { cfApiTokenConfigured: false, cfApiTokenMasked: "" };
+  return { cfApiTokenConfigured: true, cfApiTokenMasked: `••••${token.slice(-4)}` };
+}
+
 async function internalOnGetSiteSettings() {
   const { database } = requireAdmin();
   const record = await getSiteSettings(database);
-  const { translationsJson, ...settings } = record;
-  return { ...settings, translations: readContentTranslations(translationsJson, SITE_TRANSLATION_FIELDS) };
+  const { translationsJson, cfApiToken, ...settings } = record;
+  return { ...settings, ...maskCfApiToken(cfApiToken), translations: readContentTranslations(translationsJson, SITE_TRANSLATION_FIELDS) };
 }
 
 function normalizeSiteTranslations(input: unknown) {
@@ -44,6 +49,11 @@ async function internalOnSaveSiteSettings(input: SiteSettingsInput) {
     if (!hasEnabledEmail) appError("REGISTRATION_EMAIL_REQUIRED");
   }
   const now = new Date();
+  // Blank token field keeps the stored token (same convention as payment secrets).
+  if (!values.cfApiToken) {
+    const existing = await getSiteSettings(database);
+    values.cfApiToken = existing.cfApiToken ?? null;
+  }
   const translationsJson = serializeContentTranslations(normalizeSiteTranslations(input.translations), SITE_TRANSLATION_FIELDS);
   const [record] = await db
     .insert(siteSetting)
@@ -53,8 +63,8 @@ async function internalOnSaveSiteSettings(input: SiteSettingsInput) {
 
   if (!record) appError("SITE_SETTINGS_NOT_FOUND");
   invalidateSiteSettings(database);
-  const { translationsJson: savedTranslationsJson, ...saved } = record;
-  return { ...saved, translations: readContentTranslations(savedTranslationsJson, SITE_TRANSLATION_FIELDS) };
+  const { translationsJson: savedTranslationsJson, cfApiToken: savedCfApiToken, ...saved } = record;
+  return { ...saved, ...maskCfApiToken(savedCfApiToken), translations: readContentTranslations(savedTranslationsJson, SITE_TRANSLATION_FIELDS) };
 }
 
 export const onGetSiteSettings = telefuncAction(internalOnGetSiteSettings);
