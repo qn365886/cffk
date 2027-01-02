@@ -16,7 +16,7 @@
             <td class="p-3">{{ item.expiresAt ? formatDate(item.expiresAt) : "不限时" }}</td>
             <td class="p-3">{{ item.upstreamRemainingBytes !== null ? formatGB(item.upstreamRemainingBytes) : "-" }}</td>
             <td class="p-3">{{ item.upstreamExpiresAt ? formatDate(item.upstreamExpiresAt) : "-" }}</td>
-            <td class="p-3 text-right"><Button variant="ghost" size="sm" @click="openRenew(item)">续费/换链</Button></td>
+            <td class="p-3 text-right"><Button variant="ghost" size="sm" @click="openRenew(item)">续费/换链</Button><Button variant="ghost" size="sm" @click="resend(item)">补发邮件</Button></td>
           </tr>
           <tr v-if="!subscriptions.length"><td colspan="7" class="p-6 text-center text-muted-foreground">暂无订阅权益</td></tr>
         </tbody>
@@ -50,7 +50,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { toast } from "vue-sonner";
 import { runTelefunc } from "@/lib/telefunc-client";
-import { onListAdminSubscriptions, onRenewSubscription } from "@/server/subscription/admin.telefunc";
+import { onListAdminSubscriptions, onRenewSubscription, onResendSubscriptionEmail } from "@/server/subscription/admin.telefunc";
 
 type Subscription = Awaited<ReturnType<typeof onListAdminSubscriptions>>["subscriptions"][number];
 const subscriptions = ref<Subscription[]>([]);
@@ -62,6 +62,9 @@ function formatDate(value: Date | string) { return new Date(value).toLocaleStrin
 function formatGB(bytes: number) { return `${(bytes / 1024 ** 3).toFixed(1)} GB`; }
 async function load() { loading.value = true; try { const result = await runTelefunc(() => onListAdminSubscriptions(), { errorMessage: "读取订阅失败。" }); subscriptions.value = result.subscriptions; } catch { /* toast shown */ } finally { loading.value = false; } }
 function openRenew(item: Subscription) { targetId.value = item.id; form.upstreamUrl = ""; form.addDays = "30"; form.trafficQuotaGB = ""; renewOpen.value = true; }
+async function resend(item: { id: number }) {
+  await runTelefunc(() => onResendSubscriptionEmail({ entitlementId: item.id }), { successMessage: "已补发订阅链接与二维码到买家邮箱。", errorMessage: "补发失败，请稍后重试。" });
+}
 async function submitRenew() {
   if (!targetId.value || busy.value) return;
   busy.value = true;

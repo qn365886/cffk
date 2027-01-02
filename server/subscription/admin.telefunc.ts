@@ -252,3 +252,18 @@ async function internalOnRenewSubscription(input: RenewSubscriptionInput) {
 
 export const onListAdminSubscriptions = telefuncAction(internalOnListAdminSubscriptions);
 export const onRenewSubscription = telefuncAction(internalOnRenewSubscription);
+
+/** Re-send the delivery email (link + QR) for an existing entitlement. */
+async function internalOnResendSubscriptionEmail(input: { entitlementId: number }) {
+  const { database, runtime, db } = requireAdmin();
+  const [record] = await db.select().from(subscriptionEntitlement)
+    .where(eq(subscriptionEntitlement.id, input.entitlementId)).limit(1);
+  if (!record) appError("SUBSCRIPTION_NOT_FOUND");
+  const nowMs = Date.now();
+  await database.prepare(
+    "INSERT INTO orderEvent (eventKey, orderId, scene, status, attemptCount, availableAt, createdAt, updatedAt) VALUES (?, ?, 'DELIVERY_SUCCESS', 'PENDING', 0, ?, ?, ?)",
+  ).bind(`subscription-resend:${record.id}:${nowMs}`, record.orderId, nowMs, nowMs, nowMs).run();
+  await notifyOrderEmailEvents(database, runtime);
+  return { resent: true as const };
+}
+export const onResendSubscriptionEmail = telefuncAction(internalOnResendSubscriptionEmail);
