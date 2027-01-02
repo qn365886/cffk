@@ -43,6 +43,8 @@ export function parseInfoNode(name: string): Partial<UpstreamInfo> | null {
       return { expiresAt: new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 23, 59, 59)) };
     }
   }
+  // CDN relay nodes are unreachable on many buyer networks; hide them.
+  if (/\bCDN\b/i.test(name)) return {};
   // Generic announcement nodes upstream providers inject.
   if (/^(剩余|到期|过期|重置|公告|官网|客服|流量)/.test(name.trim())) return {};
   return null;
