@@ -321,13 +321,15 @@ export function rewriteClashYaml(yaml: string, rename: RenameResolver): string {
 }
 
 
-const AI_REGIONS = ["美国", "日本", "新加坡", "台湾", "韩国", "英国", "德国", "法国", "加拿大", "澳大利亚"];
+const AI_REGIONS = ["美国", "日本", "新加坡", "韩国", "英国", "德国", "法国", "加拿大", "澳大利亚", "台湾"];
 const AI_DOMAINS = ["gemini.google.com", "aistudio.google.com", "generativelanguage.googleapis.com", "claude.ai", "anthropic.com", "chatgpt.com", "openai.com", "antigravity.google"];
 
 /** Rebuild proxy groups cleanly: manual select + AI url-test + auto url-test. */
 export function rebuildGroups(yaml: string, displayNames: string[]): string {
   if (!displayNames.length || !/^proxy-groups:\s*$/m.test(yaml)) return yaml;
-  const aiNodes = displayNames.filter((n) => AI_REGIONS.some((r) => n.includes(r)));
+  const aiNodes = displayNames
+    .filter((n) => AI_REGIONS.some((r) => n.includes(r)))
+    .sort((a, b) => AI_REGIONS.findIndex((r) => a.includes(r)) - AI_REGIONS.findIndex((r) => b.includes(r)));
   const list = (names: string[]) => names.map((n) => `      - ${JSON.stringify(n)}`).join("\n");
   const groups = [
     "proxy-groups:",
