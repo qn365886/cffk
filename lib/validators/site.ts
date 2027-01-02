@@ -75,6 +75,9 @@ export type SiteSettingsInput = {
   registrationEnabled?: boolean;
   showSoldCount?: boolean;
   showStockCount?: boolean;
+  gaMeasurementId?: string | null;
+  cfAccountId?: string | null;
+  cfApiToken?: string | null;
   timezone: string;
   translations?: ContentTranslations;
 };
@@ -108,6 +111,30 @@ export function validateSiteSettingsInput(input: SiteSettingsInput) {
     registrationEnabled: input.registrationEnabled === true,
     showSoldCount: input.showSoldCount === true,
     showStockCount: input.showStockCount === true,
+    gaMeasurementId: optionalGaMeasurementId(input.gaMeasurementId),
+    cfAccountId: optionalCfAccountId(input.cfAccountId),
+    cfApiToken: optionalText(input.cfApiToken, "SITE_CF_API_TOKEN", 512),
     timezone,
   };
+}
+
+const GA_MEASUREMENT_ID_RE = /^G-[A-Z0-9]{4,32}$/;
+
+export function isGaMeasurementId(value: unknown): value is string {
+  return typeof value === "string" && GA_MEASUREMENT_ID_RE.test(value.trim());
+}
+
+function optionalGaMeasurementId(value: unknown) {
+  const normalized = optionalText(value, "SITE_GA_MEASUREMENT_ID", 64);
+  if (!normalized) return null;
+  const upper = normalized.toUpperCase();
+  if (!GA_MEASUREMENT_ID_RE.test(upper)) throw new Error("SITE_GA_MEASUREMENT_ID_INVALID");
+  return upper;
+}
+
+function optionalCfAccountId(value: unknown) {
+  const normalized = optionalText(value, "SITE_CF_ACCOUNT_ID", 64);
+  if (!normalized) return null;
+  if (!/^[A-Za-z0-9_-]+$/.test(normalized)) throw new Error("SITE_CF_ACCOUNT_ID_INVALID");
+  return normalized;
 }

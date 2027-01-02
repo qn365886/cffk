@@ -173,6 +173,12 @@ export const adminPages = {
     pageTitle: "站点配置",
     description: "管理公开商城、站点资源和默认 SEO 配置。"
   },
+  quota: {
+    title: "额度用量",
+    path: "/system/quota",
+    pageTitle: "额度用量",
+    description: "查看 Cloudflare 免费额度今日用量（账户总计与各 Worker），判断何时需要升级付费版。",
+  },
   security: {
     title: "安全配置",
     path: "/system/security",
@@ -220,7 +226,7 @@ export const adminNavigation = {
   },
   system: {
     title: "系统配置",
-    items: [adminPages.payments, adminPages.media, adminPages.settings, adminPages.security, adminPages.tasks, adminPages.dataMigration],
+    items: [adminPages.payments, adminPages.media, adminPages.settings, adminPages.quota, adminPages.security, adminPages.tasks, adminPages.dataMigration],
   },
 
 } as const satisfies Record<string, AdminPageMeta | AdminNavigationGroup>;
