@@ -84,14 +84,13 @@ async function internalOnDeliverSubscription(input: DeliverSubscriptionInput) {
     .from(subscriptionEntitlement)
     .where(eq(subscriptionEntitlement.upstreamUrlHash, upstreamUrlHash))
     .limit(1);
-  if (duplicate) appError("SUBSCRIPTION_UPSTREAM_ALREADY_DELIVERED");
-
   const probe = await probeUpstream(parsedUrl.toString());
   if (!probe.realNodeCount) appError("SUBSCRIPTION_UPSTREAM_UNREACHABLE");
 
   const durationDays = input.durationDays ?? null;
   const trafficQuotaBytes = input.trafficQuotaGB ? Math.round(input.trafficQuotaGB * 1024 ** 3) : null;
   const warnings: string[] = [];
+  if (duplicate) warnings.push("UPSTREAM_ALREADY_DELIVERED");
   if (durationDays && probe.info.expiresAt) {
     const upstreamDays = (probe.info.expiresAt.getTime() - Date.now()) / 86_400_000;
     if (upstreamDays < durationDays - 1) warnings.push("UPSTREAM_EXPIRES_BEFORE_PLAN");
@@ -121,7 +120,7 @@ async function internalOnDeliverSubscription(input: DeliverSubscriptionInput) {
     trafficQuotaBytes,
     trafficReset: input.trafficReset ?? (durationDays ? "MONTHLY" : "NONE"),
     upstreamUrlCipher: await encryptUpstreamUrl(parsedUrl.toString(), secret),
-    upstreamUrlHash,
+    upstreamUrlHash: duplicate ? `${upstreamUrlHash}#${record.id}` : upstreamUrlHash,
     status: "ACTIVE",
     startsAt: now,
     expiresAt: durationDays ? new Date(now.getTime() + durationDays * 86_400_000) : null,
